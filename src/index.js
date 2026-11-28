@@ -27,6 +27,7 @@ import { encodeColors, encodeStructure } from './palette.js';
 import { dailyImage } from './imageSources.js';
 import { fingerprintEngine, zscoreMatrix, distance } from './fingerprint.js';
 import { dailyStockTrack } from './stockMusic.js';
+import { archiveEngine } from './archive.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -808,7 +809,7 @@ async function noveltyDistance(enginePath) {
     const d = distance(cz, z[i]);
     if (d < best) { best = d; nearest = names[i]; }
   }
-  return { nearest, distance: best };
+  return { nearest, distance: best, vector: candidate };
 }
 
 // Reads the pattern name Gemini was asked to write into its file's <head>
@@ -871,11 +872,13 @@ async function main() {
   // invocations don't leave permanent files behind, and skippable via
   // --no-promote / PROMOTE_ENGINES=0 as an escape hatch.
   const promoteEnabled = process.env.PROMOTE_ENGINES !== '0' && cli['no-promote'] !== true;
+  let noveltyVector = null;
   if (!dryRun && promoteEnabled && source.startsWith('gemini')) {
     try {
       // Novelty gate first -- see noveltyDistance() for why validate.js
       // passing is not sufficient grounds to admit an engine permanently.
       const nov = await noveltyDistance(engine);
+      noveltyVector = nov.vector;
       if (nov.distance < MIN_NOVELTY_DISTANCE) {
         console.warn(`[index] NOT promoting: too similar to ${nov.nearest} `
           + `(novelty ${nov.distance.toFixed(3)} < ${MIN_NOVELTY_DISTANCE}). `
@@ -887,6 +890,18 @@ async function main() {
     } catch (e) {
       // Fail closed -- skip promotion rather than admit an unverified engine.
       console.warn(`[index] skipping promotion (novelty check unavailable): ${e.message}`);
+    }
+  }
+
+  // Remember every published Gemini engine, promoted or not, so the novelty
+  // gate and the next Gemini prompt can see designs that never reach
+  // engines/manual/ (see src/archive.js). Skipped on dry runs.
+  if (!dryRun && source.startsWith('gemini')) {
+    try {
+      const dest = await archiveEngine({ repoRoot, enginePath: engine, date, vector: noveltyVector });
+      console.log(`[index] archived today's engine: ${path.relative(repoRoot, dest)}`);
+    } catch (e) {
+      console.warn(`[index] archive failed (video still ships): ${e.message}`);
     }
   }
 

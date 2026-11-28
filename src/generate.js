@@ -8,6 +8,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { recentDesignNames } from './archive.js';
 import { fileURLToPath } from 'node:url';
 import { describeImageMood } from './palette.js';
 
@@ -394,6 +395,16 @@ export async function generateEngine(opts = {}) {
   // on a repair.
   const imagePart = await fetchImagePart(opts.imageInfo && opts.imageInfo.imageUrl);
   let theme = imageThemeHint(opts.imageInfo);
+  // Recent published designs (state/engine-archive, see src/archive.js): the
+  // model is told not to rebuild any of them, since a near-copy of an earlier
+  // day's engine has shipped before (2026-09 orbiting-circle design).
+  const recent = await recentDesignNames({ repoRoot, n: 12 });
+  if (recent.length > 0) {
+    theme = {
+      ...theme,
+      text: `${theme.text} Do NOT reuse the basic construction of any of these recently published designs, even with different colours: ${recent.join('; ')}. Choose a visibly different structure, composition and motion.`,
+    };
+  }
   if (imagePart) {
     theme = {
       ...theme,
