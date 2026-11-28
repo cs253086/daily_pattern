@@ -59,13 +59,17 @@ async function toDataUrl(src) {
 export async function fetchApod({ date, apiKey }) {
   const key = apiKey || 'DEMO_KEY';
   const url = `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(key)}&date=${date}`;
+  // 2026-11-27: the 10 s limit aborted the first request and the day had no
+  // photo at all. Allow a slower response and one retry before giving up.
   let res;
-  try {
-    res = await fetchWithTimeout(url, { ms: 10000, headers: { accept: 'application/json' } });
-  } catch (e) {
-    console.warn(`[palette] APOD fetch failed: ${e.message}`);
-    return null;
+  for (let attempt = 1; attempt <= 2 && !res; attempt++) {
+    try {
+      res = await fetchWithTimeout(url, { ms: 25000, headers: { accept: 'application/json' } });
+    } catch (e) {
+      console.warn(`[palette] APOD fetch attempt ${attempt} failed: ${e.message}`);
+    }
   }
+  if (!res) return null;
   if (!res.ok) {
     console.warn(`[palette] APOD ${res.status} ${res.statusText}`);
     return null;

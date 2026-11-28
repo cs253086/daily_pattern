@@ -126,6 +126,9 @@ function repairFixes(reasons) {
   if (text.includes('total_frames') || text.includes('total frames')) {
     blocks.push('FIX FOR TOTAL_FRAMES: the renderer reads window.TOTAL_FRAMES, which is currently undefined. Add the exact line window.TOTAL_FRAMES = Math.round(duration * fps); during startup, before window.READY is set to true.');
   }
+  if (text.includes('cannot read properties of undefined') || text.includes('cannot read property')) {
+    blocks.push('FIX FOR THE MISSING OBJECT: a property was read from undefined, which usually means a getElementById() returned null or a variable was used before it was assigned. Use the canvas id "c" or "canvas" that the file itself creates, and check that each DOM element you read exists before you touch it. Assign every variable a value before the first use.');
+  }
   if (text.includes('math.fmod')) {
     blocks.push('FIX FOR Math.fmod: Math.fmod does not exist in JavaScript and throws "is not a function". Replace every Math.fmod(a, b) with the % operator (a % b), or with a - b * Math.floor(a / b) for a negative-safe remainder.');
   }
@@ -140,7 +143,16 @@ function repairFixes(reasons) {
 }
 
 export function buildRepairPrompt({ seed, date, themeHint, wantWebGL, previousHtml, reasons }) {
-  const base = buildPrompt({ seed, date, themeHint, wantWebGL });
+  let base = buildPrompt({ seed, date, themeHint, wantWebGL });
+  // A WebGL attempt that failed is repaired as Canvas2D (index.js passes
+  // wantWebGL false). The previous file is WebGL, though, and the model
+  // tends to copy its structure, so the repair kept writing getContext('webgl')
+  // (2026-11-26: both repair attempts did). Say so explicitly.
+  if (wantWebGL === false && /getContext\(\s*['"]webgl/.test(previousHtml)) {
+    base = base + `
+
+HARD RULE FOR THIS REPAIR: the previous attempt used WebGL and crashed. Write the new engine with Canvas2D ONLY: do not call getContext('webgl') or getContext('webgl2'), do not write shaders, buffers or matrix code. Use getContext('2d') and draw with the Canvas2D API.`;
+  }
   const trimmed = previousHtml.length > 18000
     ? previousHtml.slice(0, 9000) + '\n\n<!-- ...truncated... -->\n\n' + previousHtml.slice(-6000)
     : previousHtml;
