@@ -135,14 +135,14 @@ export function resolveConfig(cli = {}) {
     crf: pick(cli, 'crf', 'CRF', 20, num),
     preset: pick(cli, 'preset', 'PRESET', 'medium'),
 
-    // short cut: a 15s clip (was 30s until 2026-09-28: channel analytics
-    // showed several 30s Shorts losing viewers ~10s in, while the ones
-    // watched past 100% were replays. A shorter clip gets finished and
-    // looped more). Default start (blank) = derived from the FIRST scene
+    // short cut: 30s (2026-11-29 test: 15s was chosen on 2026-09-28 when
+    // several 30s Shorts lost viewers ~10s in; the latest Studio data shows
+    // the top Shorts are 30s long and ~30% of their viewers stay to the end).
+    // Set SHORT_DURATION=15 to restore the old length. Default start (blank) = derived from the FIRST scene
     // so the Short always shows the headline engine the title names (see
     // shortWindow); an explicit value is an absolute offset in seconds.
     shortStart: pick(cli, 'shortStart', 'SHORT_START', '', (v) => String(v)),
-    shortDuration: pick(cli, 'shortDuration', 'SHORT_DURATION', 15, num),
+    shortDuration: pick(cli, 'shortDuration', 'SHORT_DURATION', 30, num),
     // short aspect ratio: 'fill' = scale-and-crop to vertical 9:16; 'pad' =
     // letterbox the source inside 9:16 (shows the whole frame); 'none' =
     // keep the source aspect (no crop).

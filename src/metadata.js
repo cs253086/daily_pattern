@@ -345,8 +345,14 @@ export function buildMetadata(info = {}) {
   // The recent-title memory still keys on mood + subject, so the no-repeat
   // guarantee is identical in both styles.
   const searchStyle = String(info.titleStyle || '').toLowerCase() !== 'short';
+  // Keyword form (2026-11-29): the top-performing titles used "Screensaver"
+  // and a viewer-use phrase ("for Sleep & Focus"); the 2026-10-31 format
+  // dropped both. TITLE_KEYWORDS=0 restores the plain "{subject} 1 Hour Video".
+  const keywordTitles = String(process.env.TITLE_KEYWORDS ?? '1') !== '0';
   const longTitle = clampTitle(searchStyle
-    ? `${subject} ${durLabel.search} Video`
+    ? (keywordTitles
+      ? `${subject} Screensaver | ${durLabel.search} ${mood} Visuals for Sleep & Focus`
+      : `${subject} ${durLabel.search} Video`)
     : `${mood} ${subject}`);
 
   // Optional credit when the day's colours were drawn from an image (e.g. NASA
