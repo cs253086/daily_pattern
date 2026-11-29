@@ -171,10 +171,32 @@ function cleanPatternName(raw) {
   return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 
+// Gemini's pattern names are invented ("Vortex Spire Grid"), so nobody types
+// them into search. When a name contains a known visual word, title it with a
+// search-friendly subject instead and keep the invented name as a tag
+// (2026-11-29, after the Vortex video drew most of its views from Suggested
+// videos while its title used an invented name). First match wins.
+const SEARCH_SUBJECTS = [
+  [/vortex|spiral|swirl|twist|whirl/i, 'Hypnotic Spiral Vortex'],
+  [/grid|lattice|mesh|tessel|tile|woven/i, 'Geometric Grid Pattern'],
+  [/ring|orbit|torus|circle|loop/i, 'Orbiting Rings'],
+  [/wave|ripple|flow|stream|drift/i, 'Flowing Waves'],
+  [/nebula|galaxy|cosmic|stellar|astral/i, 'Cosmic Geometry'],
+  [/crystal|prism|facet|shard|gem/i, 'Crystal Geometry'],
+  [/mandala|kaleid|rosette/i, 'Kaleidoscope Mandala'],
+];
+export function searchSubjectFor(patternName) {
+  if (typeof patternName !== 'string') return null;
+  for (const [re, subject] of SEARCH_SUBJECTS) if (re.test(patternName)) return subject;
+  return null;
+}
+
 function subjectCandidatesFor(engineName, engineIs3D, patternName) {
   const name = String(engineName || '').trim();
   const known = ENGINE_SUBJECTS[name];
   if (known) return [known];
+  const searchable = searchSubjectFor(patternName);
+  if (searchable) return [searchable];
   const named = cleanPatternName(patternName);
   if (named) return [named];
   // 13 curated engines added 2026-09-10..25 shipped without an entry, so
@@ -402,7 +424,11 @@ export function buildMetadata(info = {}) {
   ].filter((line) => line !== undefined).join('\n');
 
   const mandalaTags = MANDALA_ENGINES.includes(String(info.engineName || '').trim()) ? MANDALA_TAGS : [];
-  const tags = buildTags([mood, subject, ...mandalaTags, `${subject} screensaver`, `${durLabel.tag} screensaver`, 'relaxing screensaver', 'generative screensaver', durLabel.tag]);
+  // The invented pattern name stays searchable as a tag when the title uses a
+  // search-friendly subject instead (see searchSubjectFor above).
+  const invented = cleanPatternName(info.patternName);
+  const inventedTags = invented && invented !== subject ? [invented, `${invented} screensaver`] : [];
+  const tags = buildTags([mood, subject, ...mandalaTags, ...inventedTags, `${subject} screensaver`, `${durLabel.tag} screensaver`, 'relaxing screensaver', 'generative screensaver', durLabel.tag]);
 
   // YouTube Shorts: keep the title short, lead the description with the same
   // hook style (short-form viewers decide in the first line too), include

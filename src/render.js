@@ -113,6 +113,11 @@ export function resolveConfig(cli = {}) {
     // from the engines themselves -- see CLAUDE.md item 6's unit-motion
     // write-up and scripts/audit-unit-motion.js.
     sceneSec: pick(cli, 'sceneSec', 'SCENE_SEC', 150, num),
+    // Seconds of the headline engine run before the first written frame
+    // (2026-11-29). Analytics showed ~85% of viewers gone by 0:36 on the
+    // Vortex video, and the opening frames were the engine's sparsest start.
+    // Warming up lets the engine reach its built-up state first. Set 0 to off.
+    warmupSec: pick(cli, 'warmupSec', 'WARMUP_SEC', 20, num),
     crossfadeSec: pick(cli, 'crossfadeSec', 'CROSSFADE_SEC', 2, num),
     sceneJitter: pick(cli, 'sceneJitter', 'SCENE_JITTER', 0.3, num),
     sceneMix: pick(cli, 'sceneMix', 'SCENE_MIX', 0, num) !== 0,
@@ -695,6 +700,17 @@ export async function render(cli = {}) {
         process.stdout.write(`\r[render] ${pct}%  frame ${written}/${totalFrames}  elapsed ${elapsed.toFixed(0)}s  eta ${eta.toFixed(0)}s   `);
       }
     };
+
+    // Warm-up: advance the headline engine (scene 0) without writing frames,
+    // so the opening is the engine's built-up state, not its first frame.
+    // Deterministic; the written frame count is unchanged.
+    if (cfg.warmupSec > 0) {
+      const warm = Math.round(cfg.warmupSec * cfg.fps);
+      if (warm > 0 && warm < totalFrames) {
+        await page.evaluate((n) => window.advanceFrames(n), warm);
+        console.log(`[render] warm-up: advanced headline engine ${cfg.warmupSec}s before the first frame`);
+      }
+    }
 
     // Tail frames of the previous scene (JPEG data URLs), blended onto the
     // head of the next one. Empty for scene 0.
