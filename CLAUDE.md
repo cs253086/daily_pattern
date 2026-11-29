@@ -9469,6 +9469,26 @@ recent entries, so a future redesign should keep it in view.
 
 `ENGINE_SUBJECTS`: `hitomezashi: 'Hitomezashi Stitch Field'` in `src/metadata.js`.
 
+## Pinwheel triangle squares (`pinwheel.html`) — 2026-11-29
+
+Daily creative-research routine. Category was "random Wikipedia article", resolved by open search since Wikipedia is blocked here (least recently used, last 2026-10-23). A WebSearch surfaced a search snippet on Alpay Ozdural's study of geometric constructions in Islamic manuscripts: four right-angled triangles rotating around a central square form an ornamental pattern (https://emis.dsd.sztaki.hu/journals/NNJ/conferences/N2002-Ozdural.html; host blocked in this sandbox, so the snippet is the only source). The construction used is the Bhaskara/Pythagorean dissection: a square of side S = a + b split into four congruent right triangles with legs a and b, one per corner and rotated 90 degrees per corner, around a tilted inner square of side c = sqrt(a^2 + b^2). Popular-format research the same day (qualitative only, no verified ranking) is logged in `state/creative-research-log.json`.
+
+**What it is**: a multi-scale quadtree of these pinwheels. Each root cell (6 rows) is one pinwheel or splits into four half-size pinwheels (depth at most 2, chosen from the seed). Triangles are luma-bright, the inner square is a per-hue dark tint at a fixed luma, and each leaf has a fixed black gutter of 1.8% of its size. The leg split `a = s(0.5 + 0.47 sin(theta))` pulses on a travelling wave with an integer count K in 2-5, so each leaf's triangles breathe at their own phase.
+
+**Brightness neutrality**: a leaf's luma is Ld*s^2 + (Lt-Ld)*2ab, and ab = s^2/4 - (0.47 s)^2 sin^2(theta). Each leaf's phase is set by its cumulative area fraction, so the area-weighted sum of cos(2 theta) is a midpoint sum of cos(4 pi K f) over [0,1], which is zero to within one small leaf. Mean luma therefore stays near-constant. The gutter and the leaf sizes are static, so they add no trend.
+
+**Bugs and iterations, found by rendering and by the gates**:
+1. The first uniform-grid draft (one pinwheel per 180 px cell, no gutter) failed compositionDrift at 0.0126 on seed 12345 (need 0.015). Raising the leg amplitude 0.36 to 0.42 fixed the CLI gate (0.0343). Its novelty then measured **0.464 vs `kolam`**, below the 0.60 gate. The cause is the uniform, gapless, four-fold-symmetric lattice.
+2. Multi-scale quadtree subdivision (variable cell sizes, area-phased waves): novelty **0.484 vs `auto-2026-10-01-nasa-science`**, still a fail, since a gapless, fully lit field collides with other full-bleed engines in the colour-blind descriptor.
+3. A static black gutter around each leaf (3.5% of leaf size) gave novelty 1.04 but dropped compositionDrift below the floor on 11 of 16 seeds, because the fixed black gutter dilutes the structural change. Amplitude alone (0.47) did not recover it on seeds 3 and 10. Thinning the gutter to 1.8% fixed all the failing seeds, and novelty stayed clear: final **1.303 vs `topomap`**.
+4. Visual check: every inner square used palette hue 0, so the field read as mostly red. Giving each hue slot its own dark tint at the same luma (78) fixed the look without changing the luminance-only descriptor.
+
+**Verified** (final): `node src/validate.js engines/manual/pinwheel.html` passes on seed 12345 (projectedRise -8, compositionDrift 0.043, unitMotionNonRigidFrac 1.0, fastMotion 21 vs floor 5.2, avgMsPerFrame about 9). The 16-seed battery (seeds 1-15 plus 12345) passes 16/16 with avgSat 79-93 (vs 22), projectedRise -20.8 to +8.9 (vs 50), compositionDrift 0.0196-0.0485 (vs 0.015; seeds 15 and 3 are the thinnest, 0.0196 and 0.0213), unitMotionNonRigidFrac 1.0 on every seed, fastMotion 20-23 against floors of 4.8-5.6, and about 6-10 ms per frame. Frames at seeds 7 and 3 were rendered and looked at across 25/50/75/95/105 percent of the 43.5 s cycle: a vivid, bold, multi-scale field of pinwheel triangles with clear black gutters and a travelling breathing pattern.
+
+**Novelty gate** (final): measured against all 116 other engines in `engines/manual/` (the 116 vectors were fingerprinted once on seeds 1 and 7, frames 200/600/1000; the candidate's vector was refreshed for each design round, and the refreshed cache was not committed). Nearest neighbour is `topomap` at distance **1.303** (next `grid` 1.366, `tessellation` 1.385). A clean pass, reached only after the structural rounds above.
+
+`ENGINE_SUBJECTS`: `pinwheel: 'Pinwheel Triangle Squares'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to
