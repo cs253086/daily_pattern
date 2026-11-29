@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NASA Science Abstraction</title>
+    <meta name="pattern-name" content="Shifting Nebular Rings">
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        // --- Global State and Constants ---
+        const canvas = document.getElementById('canvas');
+        let ctx;
+
+        // URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const seed = parseInt(urlParams.get('seed') || '20261129', 10);
+        const width = parseInt(urlParams.get('width') || '1920', 10);
+        const height = parseInt(urlParams.get('height') || '1080', 10);
+        const fps = parseInt(urlParams.get('fps') || '24', 10);
+        const duration = parseInt(urlParams.get('duration') || '3600', 10);
+        const speed = parseFloat(urlParams.get('speed') || '1.0');
+        const density = parseFloat(urlParams.get('density') || '1.0');
+        const cycleSec = parseFloat(urlParams.get('cycleSec') || '90'); // Mandatory reset interval
+
+        const dt = 1 / fps;
+
+        canvas.width = width;
+        canvas.height = height;
+
+        window.TOTAL_FRAMES = Math.round(duration * fps);
+        window.currentFrame = 0;
+        let READY = false; // Initialize READY as false, set to true after init
+
+        // --- PRNG (Mulberry32) ---
+        let prng_state = seed;
+        function mulberry32() {
+            prng_state |= 0;
+            prng_state = prng_state + 0x6D2B79F5 | 0;
+            let t = Math.imul(prng_state ^ prng_state >>> 15, 1 | prng_state);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) | 0;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        }
+
+        function prng_rand(min, max) {
+            return min + mulberry32() * (max - min);
+        }
+
+        function prng_randInt(min, max) {
+            return Math.floor(prng_rand(min, max + 1));
+        }
+
+        function prng_randSign() {
+            return mulberry32() < 0.5 ? 1 : -1;
+        }
+
+        // --- Color Palette Generation ---
+        let paletteHues;
+
+        function generatePalette() {
+            const currentPrngState = prng_state; // Save current state
+            prng_state = seed + Math.floor(window.currentFrame * dt / cycleSec); // Re-seed PRNG for consistent palette generation for each cycle
+            
+            // Base hue from seed
+            const primaryHue = prng_rand(180, 240); // Blue-purple range from the image
+            const accentHue = prng_rand(0, 60); // Red-orange accent
+
+            paletteHues = [
+                primaryHue,
+                (primaryHue + prng_rand(30, 60)) % 360,
+                (primaryHue - prng_rand(30, 60) + 360) % 360,
+                accentHue,
+                (accentHue + prng_rand(60, 90)) % 360 // A warmer, complementary accent
+            ];
+            // Shuffle hues slightly
+            for (let i = 0; i < paletteHues.length; i++) {
+                paletteHues[i] = (paletteHues[i] + prng_rand(-10, 10) + 360) % 360;
+            }
+            prng_state = currentPrngState; // Restore PRNG state
+        }
+
+        function getHslColor(hue, saturation, lightness, alpha) {
+            return `hsla(${hue}, ${saturation}%, ${lightness}%, ${alpha})`;
+        }
+
+        // --- Geometry and Animation ---
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const baseRadius = Math.min(width, height) * 0.35;
+
+        class Ring {
+            constructor(idx, totalRings, initialTime) {
+                this.idx = idx;
+                this.totalRings = totalRings;
+                this.radius = baseRadius - idx * (baseRadius * 0.7 / totalRings) * prng_rand(0.8, 1.2);
+                this.innerRadius = this.radius * prng_rand(0.7, 0.9);
+                this.initialAngleOffset = prng_rand(0, Math.PI * 2);
+                this.rotationSpeed = prng_randSign() * prng_rand(0.4, 1.0) * speed * (1 - idx / totalRings * 0.5); // Slower outer rings
+                this.pulseSpeed = prng_rand(1.0, 2.0) * speed;
+                this.pulseMagnitude = prng_rand(0.05, 0.15);
+                this.waveSpeed = prng_rand(0.5, 1.5) * speed;
+                this.waveMagnitude = prng_rand(0.05, 0.1);
+                this.waveOffset = prng_rand(0, Math.PI * 2);
+                this.numSegments = prng_randInt(30, 60) * density;
+
+                this.paletteIndex = prng_randInt(0, paletteHues.length - 1);
+                this.hueShiftMagnitude = prng_rand(20, 40); // Max degree shift
+                this.hueShiftCycle = prng_rand(8, 15); // Seconds for a full cycle
+
+                this.saturation = prng_rand(75, 95);
+                this.lightness = prng_rand(40, 65);
+
+                this.currentRotation = this.initialAngleOffset;
+                this.currentHue = paletteHues[this.paletteIndex];
+            }
+
+            update(dt, totalTime) {
+                this.currentRotation += this.rotationSpeed * dt;
+                this.currentHue = (paletteHues[this.paletteIndex] + Math.sin(totalTime / this.hueShiftCycle * Math.PI * 2) * this.hueShiftMagnitude + 360) % 360;
+            }
+
+            draw(ctx, totalTime) {
+                const currentPulse = 1 + Math.sin(totalTime * this.pulseSpeed) * this.pulseMagnitude;
+                const outerRad = this.radius * currentPulse;
+                const innerRad = this.innerRadius * currentPulse;
+
+                const baseLightness = this.lightness;
+                const saturation = this.saturation;
+
+                for (let i = 0; i < this.numSegments; i++) {
+                    const segmentAngle = (i / this.numSegments) * Math.PI * 2;
+                    const nextSegmentAngle = ((i + 1) / this.numSegments) * Math.PI * 2;
+
+                    // Wave modulation based on segment position
+                    const waveFactor = Math.sin(segmentAngle * 5 + totalTime * this.waveSpeed + this.waveOffset) * this.waveMagnitude;
+                    const modulatedOuterRad = outerRad * (1 + waveFactor);
+                    const modulatedInnerRad = innerRad * (1 + waveFactor);
+
+                    const startAngle = segmentAngle + this.currentRotation;
+                    const endAngle = nextSegmentAngle + this.currentRotation;
+
+                    // Color for the segment
+                    const hue = this.currentHue;
+                    const lightness = baseLightness + Math.sin(segmentAngle * 3 + totalTime * 0.5) * 5; // Subtle segment lightness variation
+
+                    // Draw glow fill layer (wider, lower alpha)
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, modulatedOuterRad, startAngle, endAngle);
+                    ctx.arc(centerX, centerY, modulatedInnerRad, endAngle, startAngle, true);
+                    ctx.closePath();
+                    ctx.fillStyle = getHslColor(hue, saturation, lightness, 0.08); // Low alpha fill for glow
+                    ctx.fill();
+                    
+                    // Draw glow stroke layer (wider, lower alpha)
+                    ctx.lineWidth = prng_rand(4, 8) * density;
+                    ctx.strokeStyle = getHslColor(hue, saturation, lightness, 0.15); // Low alpha stroke for glow
+                    ctx.stroke();
+
+                    // Draw core stroke layer (thinner, higher alpha)
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, modulatedOuterRad, startAngle, endAngle);
+                    ctx.arc(centerX, centerY, modulatedInnerRad, endAngle, startAngle, true);
+                    ctx.closePath();
+                    ctx.lineWidth = prng_rand(1, 2) * density;
+                    ctx.strokeStyle = getHslColor(hue, saturation, lightness + 5, 0.8);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        let rings = [];
+        let numRingsTarget;
+
+        function initScene(totalTime) {
+            const currentPrngState = prng_state; // Save current state
+            prng_state = seed + Math.floor(totalTime / cycleSec); // Re-seed PRNG for new ring configurations
+
+            numRingsTarget = prng_randInt(4, 7);
+            rings = [];
+            for (let i = 0; i < numRingsTarget; i++) {
+                rings.push(new Ring(i, numRingsTarget, totalTime));
+            }
+            prng_state = currentPrngState; // Restore PRNG state
+        }
+
+        function drawScene(deltaTime, totalTime) {
+            ctx.clearRect(0, 0, width, height); // Clear every frame
+
+            // Subtle background gradient for atmospheric feel
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.max(width, height) * 0.6);
+            gradient.addColorStop(0, `rgba(0,0,0,0.0)`);
+            gradient.addColorStop(0.7, `rgba(0,0,0,0.8)`);
+            gradient.addColorStop(1, `rgba(0,0,0,1)`);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            rings.forEach(ring => {
+                ring.update(deltaTime, totalTime);
+                ring.draw(ctx, totalTime);
+            });
+        }
+
+        // --- Window API ---
+        window.advanceFrame = function() {
+            const time = window.currentFrame * dt;
+
+            // Mandatory hard reset for compositional change
+            if (cycleSec > 0 && (window.currentFrame % Math.round(cycleSec / dt)) === 0) {
+                generatePalette(); // Generate new palette first
+                initScene(time); // Then re-initialize rings with the new palette
+            }
+
+            drawScene(dt, time);
+            window.currentFrame++;
+        };
+
+        window.advanceFrames = function(n) {
+            for (let i = 0; i < n; i++) {
+                window.advanceFrame();
+            }
+        };
+
+        // --- Initialization ---
+        function init() {
+            ctx = canvas.getContext('2d');
+            if (!ctx) {
+                console.error("Failed to get 2D context.");
+                return;
+            }
+
+            // Initial setup
+            generatePalette();
+            initScene(0);
+            READY = true;
+            window.READY = READY; // Expose READY to window after initialization
+            console.log('Canvas2D initialization complete. window.READY = true.');
+        }
+
+        // Initialize immediately
+        init();
+    </script>
+</body>
+</html>

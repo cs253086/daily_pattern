@@ -112,6 +112,7 @@ const ENGINE_SUBJECTS = {
   brickbond: 'Brick Bond Wall',
   mudcrack: 'Mud Crack Network',
   hitomezashi: 'Hitomezashi Stitch Field',
+  pinwheel: 'Pinwheel Triangle Squares',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',
   streamlines: 'Flowing Streamlines',
