@@ -9489,6 +9489,70 @@ Daily creative-research routine. Category was "random Wikipedia article", resolv
 
 `ENGINE_SUBJECTS`: `pinwheel: 'Pinwheel Triangle Squares'` in `src/metadata.js`.
 
+## Linked Hopf tori engine (`hopffibers.html`) — 2026-11-30
+
+Daily creative-research routine. Category was "obscure mathematical object /
+physical phenomenon". An open WebSearch surfaced the **Hopf fibration**: the
+3-sphere is partitioned into great circles, one through each point of the
+2-sphere, so any two fibres are linked exactly once. Stereographic images of
+the fibres over a latitude circle form linked Villarceau tori. Sources (search
+snippets): https://arxiv.org/pdf/2003.09236,
+https://hegl.mathi.uni-heidelberg.de/visualizing-the-hopf-fibration/,
+https://github.com/allemangD/hopf-fibration.
+
+**Popular-format research, same day.** WebSearch returned no verified ranking
+of loop channels. The trippy-visuals guides named morphing tunnels, liquid
+gradients and fractal blooms, all covered by `tunnel`, `fluidmarble` and
+`kaleidoscope`, so no popular-format engine was built.
+
+**What it is**: a fibre over base colatitude th and longitude psi is the circle
+(cos(th/2) e^{iu}, sin(th/2) e^{i(u+psi)}) in C^2. It is stereographically
+projected from (0,0,0,1) to R^3 and drawn with a fixed per-torus tilt and an
+orthographic screen projection. Fibres are grouped on latitude circles, so each
+group is one linked torus, and the three tori sit in the three columns of the
+frame. Motion: the group colatitude wobbles, the longitude drifts slowly, and
+each fibre has a small private wobble. Stroke alpha is scaled by each fibre's
+live projected length over its time mean (the harmonograph ink rule), so total
+ink is steady.
+
+**Bugs and iterations, found by rendering and by the gates**:
+1. A single centred stack of fibres (colatitudes spread over the whole sphere)
+   read as a central tangle, with long streaks where fibres came near the
+   pole. Restricting the base colatitudes and widening the scale helped but
+   did not fix the look.
+2. Grouping the fibres on latitude circles gave clear nested linked rings
+   (the Hopf link is legible). Novelty then measured **0.461** against
+   `radiolarian` (both are centred rings of lines on black), so the composition
+   was changed again.
+3. Three separate tori, each with its own tilt and column position, fixed the
+   centred collision. The pole-near fan artefacts were removed by narrowing the
+   base colatitudes to 0.5-1.1 rad, which also made each torus read as a
+   Hopf link. Novelty then measured **0.696** against `kuramotochimera`.
+4. Seed 13 failed the brightness-trend gate (+53.3). A slower longitude drift
+   (0.04-0.08 rad/s) took it to +48.4. The glow alpha was then cut from 0.16 to
+   0.10, which dropped seed 1 from +45.6 to +6.3 and seed 13 to +41.5. The
+   longitude drift was kept at the slower rate.
+5. A parallel run of two validator batteries ran the machine out of memory
+   (the kernel killed one), so batteries were run one at a time.
+
+**Verified** (final design): `validateEngine()` **16/16** on seeds 1-15 plus
+12345. Margins: `avgSat` 48.3-67.2 (vs 22), `peakNearWhiteFrac` 0,
+`projectedRise` -36.7 to +22.3 (vs 50), `compositionDrift` 0.029-0.067 (vs
+0.015), `unitMotionNonRigidFrac` exactly 1.0 on every seed except none below 1,
+`fastMotion` 10.4-23.0 against floors of 4.7-7.1, `avgMsPerFrame` 38-55 (budget
+100). Frames rendered and looked at at 25/50/75/95/105% of a 43.5s cycle at
+seeds 1 and 12345: three vivid, saturated linked tori on black, with visible
+independent reshaping between checkpoints and no whiteout.
+
+**Novelty gate**: the full pool was fingerprinted fresh for the first design
+(nearest `radiolarian` at 0.461, a fail). For the shipped design only the
+candidate's vector was refreshed and z-scored against the cached pool vectors
+(the committed cache was not updated). Nearest neighbour is `kuramotochimera`
+at **0.696** (next `auto-2026-10-14-nasa-science` 0.709, `solids3d` 0.724), a
+clean pass above the 0.60 threshold.
+
+`ENGINE_SUBJECTS`: `hopffibers: 'Linked Hopf Tori'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

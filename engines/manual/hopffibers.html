@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hopf Fibers — headless engine</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Curated engine, inspired by a genuinely random web find (today's
+// creative-research routine, category "obscure mathematical object / physical
+// phenomenon"). An open WebSearch surfaced the HOPF FIBRATION: the 3-sphere
+// is partitioned into great circles ("fibers"), one through every point of an
+// ordinary 2-sphere, so that any two fibers are linked exactly once. Viewed
+// by stereographic projection into ordinary 3D space, each fiber becomes a
+// circle, and fibers over a circle of base points form linked Villarceau
+// tori. Sources (search snippets, not opened):
+// https://arxiv.org/pdf/2003.09236 (synthetic construction, double orthogonal
+// projection, linked circles and Villarceau circles),
+// https://hegl.mathi.uni-heidelberg.de/visualizing-the-hopf-fibration/
+// (stereographic fiber images), https://github.com/allemangD/hopf-fibration
+// (interactive stereographic visualisation).
+//
+// What is drawn: a fibre over base colatitude th and longitude psi is the
+// circle (cos(th/2) e^{iu}, sin(th/2) e^{i(u+psi)}) in the unit 3-sphere of
+// C^2. Stereographic projection from the pole (0,0,0,1) sends it to
+// (X,Y,Z)/(1-W) in R^3, then a fixed tilt and orthographic screen projection.
+// The picture is three separate linked tori of fibre curves, one per column
+// of the frame, each with its own camera tilt. Not a surface, a lattice, a
+// wave field or a growth process. The base latitudes wobble and the
+// longitudes drift, so each curve's shape changes non-rigidly over the cycle.
+//
+// Headless contract (see src/render.js):
+//   URL params : seed, palette, colors, width, height, fps, duration, speed, density, cycleSec
+//   window     : READY, TOTAL_FRAMES, currentFrame, advanceFrame(), advanceFrames(n)
+// Deterministic Mulberry32, no rAF. Clear-and-redraw each frame. Each fiber's
+// stroke alpha is scaled by its live projected length against its time-mean
+// length, so the total ink stays steady over the hour.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const intP = (k, d) => { const v = parseInt(params.get(k), 10); return Number.isFinite(v) ? v : d; };
+  const fltP = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };
+
+  const W = intP('width', 1920);
+  const H = intP('height', 1080);
+  const FPS = Math.max(1, intP('fps', 24));
+  const DURATION = Math.max(1, fltP('duration', 3600));
+  const SEED = intP('seed', 1);
+  const SPEED = fltP('speed', 1);
+  const DENSITY = fltP('density', 1);
+  const CYCLE = Math.max(5, fltP('cycleSec', 43.5));
+
+  const canvas = document.getElementById('c');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  let rsx = (SEED >>> 0) || 1;
+  function rng() {
+    rsx |= 0; rsx = (rsx + 0x6D2B79F5) | 0;
+    let t = Math.imul(rsx ^ (rsx >>> 15), 1 | rsx);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // Mulberry32's first outputs for consecutive small seeds are correlated;
+  // discard a few draws (same convention as the other engines).
+  for (let i = 0; i < 4; i++) rng();
+  const rand = (a, b) => a + rng() * (b - a);
+  const sgn = () => (rng() < 0.5 ? -1 : 1);
+
+  const paletteNames = ['aurora', 'ember', 'ocean', 'neon', 'sunset', 'ice', 'gold'];
+  const palettes = {
+    aurora: [[140, 90, 58], [190, 88, 60], [230, 82, 62], [280, 78, 64], [320, 70, 58]],
+    ember:  [[10, 95, 58], [345, 90, 58], [320, 82, 55], [30, 95, 60], [50, 90, 62]],
+    ocean:  [[185, 92, 60], [205, 90, 62], [225, 85, 64], [250, 75, 64], [270, 68, 62]],
+    neon:   [[0, 95, 62], [72, 90, 60], [144, 88, 60], [216, 92, 64], [288, 94, 64]],
+    sunset: [[10, 95, 60], [330, 88, 62], [280, 75, 60], [40, 95, 64], [190, 70, 60]],
+    ice:    [[185, 88, 58], [205, 84, 60], [225, 80, 60], [250, 76, 58], [270, 72, 56]],
+    gold:   [[35, 95, 62], [15, 92, 58], [55, 90, 66], [350, 85, 58], [70, 85, 62]],
+  };
+  function parseColors() {
+    const raw = params.get('colors');
+    if (!raw) return null;
+    const out = raw.split(';').map((t) => t.split(',').map(Number)).filter((a) => a.length === 3 && a.every(Number.isFinite));
+    return out.length >= 2 ? out : null;
+  }
+  function resolvePalette() {
+    const raw = params.get('palette');
+    if (raw && palettes[raw]) return raw;
+    if (raw !== null && raw !== '') { const i = parseInt(raw, 10); if (Number.isFinite(i)) return paletteNames[((i % 7) + 7) % 7]; }
+    return paletteNames[SEED % paletteNames.length];
+  }
+  const PAL = parseColors() || palettes[resolvePalette()];
+
+  // ---- Fibers ----------------------------------------------------------------
+  const NF = Math.round(44 * DENSITY);      // number of fibers
+  const NS = Math.round(360 * DENSITY);     // samples per fiber
+  const LW_CORE = Math.max(2, H * 0.0036);
+  const LW_GLOW = LW_CORE * 4.5;
+
+  // Fibres are grouped on latitude circles of the base sphere. Each latitude's
+  // fibres lie on one linked torus (Villarceau-type rings).
+  const NG = 3;
+  const GROUP_TH = [];
+  for (let g = 0; g < NG; g++) GROUP_TH.push(0.5 + g * 0.3 + rand(-0.05, 0.05));
+  const PER = Math.max(4, Math.round(NF / NG));
+  const GROUP = [];
+  // Three separate tori, one per column of the frame, each with its own
+  // centre jitter and camera tilt. Separate centres break the single centred
+  // rosette that otherwise reads like the pool's centred radial engines.
+  for (let g = 0; g < NG; g++) {
+    const ta = rand(0.35, 1.0), tb = rand(0.2, 0.9);
+    GROUP.push({
+    cx: W * ((g + 0.5) / NG) + rand(-0.03, 0.03) * W,
+    cy: H * 0.5 + rand(-0.08, 0.08) * H,
+    cA: Math.cos(ta), sA: Math.sin(ta), cB: Math.cos(tb), sB: Math.sin(tb), S: 1,
+    th0: GROUP_TH[g],
+    A: rand(0.14, 0.22), w: sgn() * rand(0.5, 0.85), ph: rand(0, Math.PI * 2),
+    sig: sgn() * rand(0.04, 0.08), psi00: rand(0, Math.PI * 2),
+    });
+  }
+  const FIBERS = [];
+  for (let g = 0; g < NG; g++) for (let j = 0; j < PER; j++) {
+    const jitter = rand(-0.04, 0.04);
+    FIBERS.push({
+      g,
+      th0: GROUP[g].th0 + jitter,
+      psi0: GROUP[g].psi00 + (j * 2 * Math.PI) / PER,
+      // Small private wobble on top of the shared group motion (non-rigid).
+      dA: rand(0.03, 0.07), dw: sgn() * rand(0.7, 1.2), dph: rand(0, Math.PI * 2),
+      pal: 0,
+    });
+  }
+  // Colour is fixed by position around each ring (an axis the motion never moves).
+  FIBERS.forEach((f, idx) => { const j = idx % PER; f.pal = Math.floor((j * PAL.length) / PER) % PAL.length; });
+
+  // Point on fibre f at time t and fibre parameter u, in screen-free R^3 (or null near the pole).
+  function fiberPoint(f, t, u) {
+    const G = GROUP[f.g];
+    const th = f.th0 + G.A * Math.sin(G.w * t * SPEED + G.ph) + f.dA * Math.sin(f.dw * t * SPEED + f.dph);
+    const psi = f.psi0 + G.sig * t * SPEED;
+    const c = Math.cos(th / 2), s = Math.sin(th / 2);
+    const W4 = s * Math.sin(u + psi);
+    const den = 1 - W4;
+    if (den < 0.3) return null;
+    const X = c * Math.cos(u) / den, Y = c * Math.sin(u) / den, Z = s * Math.cos(u + psi) / den;
+    return [X, Y, Z];
+  }
+  // Per-group tilt (rotate about x, then about y), orthographic x,y.
+  function tilt(G, p) {
+    const y1 = G.cA * p[1] - G.sA * p[2];
+    const z1 = G.sA * p[1] + G.cA * p[2];
+    return [G.cB * p[0] + G.sB * z1, y1];
+  }
+  // Each torus is scaled so its 90th-percentile projected radius at t=0 fills
+  // 0.42 of its own cell (cells are W/NG wide, full height).
+  for (let g = 0; g < NG; g++) {
+    const rs = [];
+    const G = GROUP[g];
+    for (const f of FIBERS) if (f.g === g) for (let i = 0; i < NS; i += 3) {
+      const p = fiberPoint(f, 0, (i * 2 * Math.PI) / NS);
+      if (p) { const [x, y] = tilt(G, p); rs.push(Math.hypot(x, y)); }
+    }
+    rs.sort((x, y) => x - y);
+    const p90 = rs[Math.floor(rs.length * 0.9)] || 1;
+    G.S = Math.min(W / NG, H) * 0.42 / p90;
+  }
+  function screenPath(f, t, out) {
+    out.length = 0;
+    const G = GROUP[f.g];
+    for (let i = 0; i <= NS; i++) {
+      const p = fiberPoint(f, t, (i * 2 * Math.PI) / NS);
+      if (!p) { out.push(null); continue; }
+      const [x, y] = tilt(G, p);
+      const sx = G.cx + G.S * x, sy = G.cy - G.S * y;
+      out.push(Math.abs(sx) > 4 * W || Math.abs(sy) > 4 * H ? null : [sx, sy]);
+    }
+    return out;
+  }
+  function pathLength(pts) {
+    let L = 0, prev = null;
+    for (const q of pts) {
+      if (!q) { prev = null; continue; }
+      if (prev) L += Math.hypot(q[0] - prev[0], q[1] - prev[1]);
+      prev = q;
+    }
+    return L;
+  }
+  const scratch = [];
+  // Reference ink per fibre: time-mean projected length over the cycle.
+  for (const f of FIBERS) {
+    let s2 = 0; const Q = 24;
+    for (let q = 0; q < Q; q++) s2 += pathLength(screenPath(f, 40 + (q * CYCLE) / Q, scratch));
+    f.inkRef = s2 / Q;
+  }
+
+  function renderAt(t) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const f of FIBERS) {
+      const pts = screenPath(f, t, scratch);
+      const Lnow = pathLength(pts);
+      const norm = Math.min(1, f.inkRef / Math.max(Lnow, 1e-6));
+      const c = PAL[f.pal];
+      const col = `hsl(${c[0]}, ${c[1]}%, ${c[2]}%)`;
+      // Glow pass, then the bright core, drawn as one polyline per unbroken run.
+      const runs = [];
+      let cur = null;
+      for (const q of pts) {
+        if (!q) { if (cur) runs.push(cur); cur = null; continue; }
+        if (!cur) cur = [];
+        cur.push(q);
+      }
+      if (cur) runs.push(cur);
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.1 * norm;
+      ctx.lineWidth = LW_GLOW;
+      ctx.beginPath();
+      for (const r of runs) { ctx.moveTo(r[0][0], r[0][1]); for (let i = 1; i < r.length; i++) ctx.lineTo(r[i][0], r[i][1]); }
+      ctx.stroke();
+      ctx.globalAlpha = norm;
+      ctx.lineWidth = LW_CORE;
+      ctx.beginPath();
+      for (const r of runs) { ctx.moveTo(r[0][0], r[0][1]); for (let i = 1; i < r.length; i++) ctx.lineTo(r[i][0], r[i][1]); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  window.TOTAL_FRAMES = Math.max(1, Math.round(DURATION * FPS));
+  window.currentFrame = 0;
+
+  window.advanceFrame = function () {
+    renderAt(window.currentFrame / FPS);
+    window.currentFrame++;
+  };
+  window.advanceFrames = function (n) { for (let i = 0; i < n; i++) window.advanceFrame(); };
+  window.READY = true;
+})();
+</script>
+</body>
+</html>

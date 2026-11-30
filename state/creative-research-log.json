@@ -1829,5 +1829,16 @@
     "seedsVerified": "validateEngine 16/16 on seeds 1-15 and 12345 (final colour version, battery6); CLI validate.js ok on 12345; frames inspected at seeds 7 and 3 at 25/50/75/95/105 percent of a 43.5s cycle",
     "nearestNeighbour": "topomap",
     "nearestDistance": 1.303
+  },
+  {
+    "date": "2026-11-30",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-11-30), category: obscure mathematical object / physical phenomenon (open search, not a pre-picked subject). Surfaced the Hopf fibration: the 3-sphere is partitioned into great circles, one through each point of the 2-sphere, so any two fibres are linked once; stereographic images of fibres over a latitude circle form linked Villarceau tori. Sources (search snippets): https://arxiv.org/pdf/2003.09236 (synthetic construction, linked and Villarceau circles), https://hegl.mathi.uni-heidelberg.de/visualizing-the-hopf-fibration/ (stereographic fibre images), https://github.com/allemangD/hopf-fibration (interactive visualisation).",
+    "idea": "Canvas2D engine drawing stereographic images of Hopf fibres: circles (cos(th/2)e^{iu}, sin(th/2)e^{i(u+psi)}) in C^2, projected from (0,0,0,1) and tilted per torus group. Three separate tori, one per column, each a latitude group of about 15 fibres with shared wobble and longitude drift and small private wobble. Stroke alpha scaled by live projected length against its time mean. Earlier single-centre design measured 0.461 vs radiolarian and was redesigned to three off-centre tori.",
+    "engineName": "hopffibers",
+    "outcome": "shipped",
+    "reason": "Passes validate.js on all 16 seeds (seeds 1-15 plus 12345) and novelty gate at 0.696 vs kuramotochimera. Popular-format research the same day (WebSearch, trippy/loop guides) named only families the pool already covers (tunnels, fluid, kaleidoscope), so no popular-format engine was built.",
+    "seedsVerified": "1-15, 12345",
+    "nearestNeighbour": "kuramotochimera",
+    "nearestDistance": 0.696
   }
 ]

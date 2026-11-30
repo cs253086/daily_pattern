@@ -113,6 +113,7 @@ const ENGINE_SUBJECTS = {
   mudcrack: 'Mud Crack Network',
   hitomezashi: 'Hitomezashi Stitch Field',
   pinwheel: 'Pinwheel Triangle Squares',
+  hopffibers: 'Linked Hopf Tori',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',
   streamlines: 'Flowing Streamlines',
