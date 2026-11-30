@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="pattern-name" content="Orbital Filament Loom">
+    <title>Orbital Filament Loom</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: black; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const getParam = (name, defaultValue, type = 'float') => {
+        const value = urlParams.get(name);
+        if (value === null) return defaultValue;
+        if (type === 'int') return parseInt(value);
+        return parseFloat(value);
+    };
+
+    const width = getParam('width', 1920, 'int');
+    const height = getParam('height', 1080, 'int');
+    const seed = getParam('seed', 20261130, 'int');
+    const fps = getParam('fps', 24, 'int');
+    const duration = getParam('duration', 3600, 'int');
+    const speed = getParam('speed', 1.0, 'float');
+    const density = getParam('density', 1.0, 'float');
+    const cycleSec = getParam('cycleSec', 90, 'float');
+
+    let mulberry32Seed = seed;
+    function mulberry32() {
+        mulberry32Seed |= 0;
+        mulberry32Seed = mulberry32Seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(mulberry32Seed ^ mulberry32Seed >>> 15, 1 | mulberry32Seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) | 0;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+
+    function rand(min, max) {
+        return min + mulberry32() * (max - min);
+    }
+
+    function randInt(min, max) {
+        return Math.floor(rand(min, max + 1));
+    }
+
+    function choose(arr) {
+        return arr[randInt(0, arr.length - 1)];
+    }
+
+    function randSign() {
+        return mulberry32() < 0.5 ? 1 : -1;
+    }
+
+    window.TOTAL_FRAMES = Math.round(duration * fps);
+    window.currentFrame = 0;
+    let gl;
+    let program;
+    let vao;
+    let vertexBuffer;
+    let normalBuffer;
+    let colorBuffer;
+    let indexBuffer;
+    let u_worldMatrixLoc;
+    let u_viewMatrixLoc;
+    let u_projectionMatrixLoc;
+    let u_lightDirectionLoc;
+    let u_lightColorLoc;
+    let u_ambientColorLoc;
+    let u_timeLoc;
+
+    let time = 0;
+    let dt = 1 / fps;
+
+    const canvas = document.getElementById('glcanvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const createShader = (gl, type, source) => {
+        const shader = gl.createShader(type);
+        if (!shader) {
+            throw new Error("Failed to create shader.");
+        }
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            const info = gl.getShaderInfoLog(shader);
+            gl.deleteShader(shader);
+            throw new Error(`Failed to compile shader: ${info}`);
+        }
+        return shader;
+    };
+
+    const createProgram = (gl, vertexShader, fragmentShader) => {
+        const program = gl.createProgram();
+        if (!program) {
+            throw new Error("Failed to create program.");
+        }
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            const info = gl.getProgramInfoLog(program);
+            gl.deleteProgram(program);
+            throw new Error(`Failed to link program: ${info}`);
+        }
+        return program;
+    };
+
+    // --- Math utilities for 4x4 matrices ---
+    // Minimal mat4 implementation, similar to gl-matrix but hand-rolled.
+    // Functions return a new array unless the 'out' parameter is used.
+
+    const mat4 = {
+        create: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        identity: (out) => {
+            out[0] = 1; out[1] = 0; out[2] = 0; out[3] = 0;
+            out[4] = 0; out[5] = 1; out[6] = 0; out[7] = 0;
+            out[8] = 0; out[9] = 0; out[10] = 1; out[11] = 0;
+            out[12] = 0; out[13] = 0; out[14] = 0; out[15] = 1;
+            return out;
+        },
+        multiply: (out, a, b) => {
+            let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+            let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+            let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+            let a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+            let b00 = b[0], b01 = b[1], b02 = b[2], b03 = b[3];
+            let b10 = b[4], b11 = b[5], b12 = b[6], b13 = b[7];
+            let b20 = b[8], b21 = b[9], b22 = b[10], b23 = b[11];
+            let b30 = b[12], b31 = b[13], b32 = b[14], b33 = b[15];
+
+            out[0] = b00 * a00 + b01 * a10 + b02 * a20 + b03 * a30;
+            out[1] = b00 * a01 + b01 * a11 + b02 * a21 + b03 * a31;
+            out[2] = b00 * a02 + b01 * a12 + b02 * a22 + b03 * a32;
+            out[3] = b00 * a03 + b01 * a13 + b02 * a23 + b03 * a33;
+
+            out[4] = b10 * a00 + b11 * a10 + b12 * a20 + b13 * a30;
+            out[5] = b10 * a01 + b11 * a11 + b12 * a21 + b13 * a31;
+            out[6] = b10 * a02 + b11 * a12 + b12 * a22 + b13 * a32;
+            out[7] = b10 * a03 + b11 * a13 + b12 * a23 + b13 * a33;
+
+            out[8] = b20 * a00 + b21 * a10 + b22 * a20 + b23 * a30;
+            out[9] = b20 * a01 + b21 * a11 + b22 * a21 + b23 * a31;
+            out[10] = b20 * a02 + b21 * a12 + b22 * a22 + b23 * a32;
+            out[11] = b20 * a03 + b21 * a13 + b22 * a23 + b23 * a33;
+
+            out[12] = b30 * a00 + b31 * a10 + b32 * a20 + b33 * a30;
+            out[13] = b30 * a01 + b31 * a11 + b32 * a21 + b33 * a31;
+            out[14] = b30 * a02 + b31 * a12 + b32 * a22 + b33 * a32;
+            out[15] = b30 * a03 + b31 * a13 + b32 * a23 + b33 * a33;
+            return out;
+        },
+        translate: (out, a, v) => {
+            let x = v[0], y = v[1], z = v[2];
+            let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+            let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+            let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+            let a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+            out[0] = a00; out[1] = a01; out[2] = a02; out[3] = a03;
+            out[4] = a10; out[5] = a11; out[6] = a12; out[7] = a13;
+            out[8] = a20; out[9] = a21; out[10] = a22; out[11] = a23;
+
+            out[12] = a00 * x + a10 * y + a20 * z + a30;
+            out[13] = a01 * x + a11 * y + a21 * z + a31;
+            out[14] = a02 * x + a12 * y + a22 * z + a32;
+            out[15] = a03 * x + a13 * y + a23 * z + a33;
+            return out;
+        },
+        rotate: (out, a, rad, axis) => {
+            let x = axis[0], y = axis[1], z = axis[2];
+            let len = Math.sqrt(x * x + y * y + z * z);
+            if (len < 0.000001) { return null; } // Avoid division by zero
+            len = 1 / len;
+            x *= len;
+            y *= len;
+            z *= len;
+
+            let s = Math.sin(rad);
+            let c = Math.cos(rad);
+            let t = 1 - c;
+
+            let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+            let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+            let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+
+            let b00 = x * x * t + c;
+            let b01 = y * x * t + z * s;
+            let b02 = z * x * t - y * s;
+            let b10 = x * y * t - z * s;
+            let b11 = y * y * t + c;
+            let b12 = z * y * t + x * s;
+            let b20 = x * z * t + y * s;
+            let b21 = y * z * t - x * s;
+            let b22 = z * z * t + c;
+
+            out[0] = a00 * b00 + a10 * b01 + a20 * b02;
+            out[1] = a01 * b00 + a11 * b01 + a21 * b02;
+            out[2] = a02 * b00 + a12 * b01 + a22 * b02;
+            out[3] = a03 * b00 + a13 * b01 + a23 * b02;
+
+            out[4] = a00 * b10 + a10 * b11 + a20 * b12;
+            out[5] = a01 * b10 + a11 * b11 + a21 * b12;
+            out[6] = a02 * b10 + a12 * b11 + a22 * b12;
+            out[7] = a03 * b10 + a13 * b11 + a23 * b12;
+
+            out[8] = a00 * b20 + a10 * b21 + a20 * b22;
+            out[9] = a01 * b20 + a11 * b21 + a21 * b22;
+            out[10] = a02 * b20 + a12 * b21 + a22 * b22;
+            out[11] = a03 * b20 + a13 * b21 + a23 * b22;
+
+            if (a !== out) {
+                out[12] = a[12];
+                out[13] = a[13];
+                out[14] = a[14];
+                out[15] = a[15];
+            }
+            return out;
+        },
+        scale: (out, a, v) => {
+            let x = v[0], y = v[1], z = v[2];
+            out[0] = a[0] * x; out[1] = a[1] * x; out[2] = a[2] * x; out[3] = a[3] * x;
+            out[4] = a[4] * y; out[5] = a[5] * y; out[6] = a[6] * y; out[7] = a[7] * y;
+            out[8] = a[8] * z; out[9] = a[9] * z; out[10] = a[10] * z; out[11] = a[11] * z;
+            out[12] = a[12]; out[13] = a[13]; out[14] = a[14]; out[15] = a[15];
+            return out;
+        },
+        perspective: (out, fovy, aspect, near, far) => {
+            let f = 1.0 / Math.tan(fovy / 2);
+            out[0] = f / aspect;
+            out[1] = 0;
+            out[2] = 0;
+            out[3] = 0;
+            out[4] = 0;
+            out[5] = f;
+            out[6] = 0;
+            out[7] = 0;
+            out[8] = 0;
+            out[9] = 0;
+            out[10] = (far + near) / (near - far);
+            out[11] = -1;
+            out[12] = 0;
+            out[13] = 0;
+            out[14] = (2 * far * near) / (near - far);
+            out[15] = 0;
+            return out;
+        },
+        lookAt: (out, eye, center, up) => {
+            let x0, x1, x2, y0, y1, y2, z0, z1, z2, len;
+            let eyex = eye[0];
+            let eyey = eye[1];
+            let eyez = eye[2];
+            let upx = up[0];
+            let upy = up[1];
+            let upz = up[2];
+            let centerx = center[0];
+            let centery = center[1];
+            let centerz = center[2];
+
+            if (
+                Math.abs(eyex - centerx) < 0.000001 &&
+                Math.abs(eyey - centery) < 0.000001 &&
+                Math.abs(eyez - centerz) < 0.000001
+            ) {
+                return mat4.identity(out);
+            }
+
+            z0 = eyex - centerx;
+            z1 = eyey - centery;
+            z2 = eyez - centerz;
+
+            len = 1 / Math.sqrt(z0 * z0 + z1 * z1 + z2 * z2);
+            z0 *= len;
+            z1 *= len;
+            z2 *= len;
+
+            x0 = upy * z2 - upz * z1;
+            x1 = upz * z0 - upx * z2;
+            x2 = upx * z1 - upy * z0;
+
+            len = Math.sqrt(x0 * x0 + x1 * x1 + x2 * x2);
+            if (len === 0) {
+                x0 = 0;
+                x1 = 0;
+                x2 = 0;
+            } else {
+                len = 1 / len;
+                x0 *= len;
+                x1 *= len;
+                x2 *= len;
+            }
+
+            y0 = z1 * x2 - z2 * x1;
+            y1 = z2 * x0 - z0 * x2;
+            y2 = z0 * x1 - z1 * x0;
+
+            len = Math.sqrt(y0 * y0 + y1 * y1 + y2 * y2);
+            if (len === 0) {
+                y0 = 0;
+                y1 = 0;
+                y2 = 0;
+            } else {
+                len = 1 / len;
+                y0 *= len;
+                y1 *= len;
+                y2 *= len;
+            }
+
+            out[0] = x0;
+            out[1] = y0;
+            out[2] = z0;
+            out[3] = 0;
+            out[4] = x1;
+            out[5] = y1;
+            out[6] = z1;
+            out[7] = 0;
+            out[8] = x2;
+            out[9] = y2;
+            out[10] = z2;
+            out[11] = 0;
+            out[12] = -(x0 * eyex + x1 * eyey + x2 * eyez);
+            out[13] = -(y0 * eyex + y1 * eyey + y2 * eyez);
+            out[14] = -(z0 * eyex + z1 * eyey + z2 * eyez);
+            out[15] = 1;
+
+            return out;
+        }
+    };
+
+
+    // --- Shader Sources ---
+    const vsSource = `
+        attribute vec4 a_position;
+        attribute vec3 a_normal;
+        attribute vec4 a_color;
+
+        uniform mat4 u_worldMatrix;
+        uniform mat4 u_viewMatrix;
+        uniform mat4 u_projectionMatrix;
+        uniform vec3 u_lightDirection;
+        uniform vec3 u_lightColor;
+        uniform vec3 u_ambientColor;
+        uniform float u_time;
+
+        varying vec4 v_color;
+
+        void main() {
+            gl_Position = u_projectionMatrix * u_viewMatrix * u_worldMatrix * a_position;
+
+            vec3 transformedNormal = normalize((u_worldMatrix * vec4(a_normal, 0.0)).xyz);
+            float lightIntensity = max(dot(transformedNormal, u_lightDirection), 0.0);
+            vec3 diffuse = u_lightColor * lightIntensity;
+            vec3 ambient = u_ambientColor;
+
+            v_color = a_color * vec4(diffuse + ambient, 1.0);
+        }
+    `;
+
+    const fsSource = `
+        precision mediump float;
+        varying vec4 v_color;
+
+        void main() {
+            gl_FragColor = v_color;
+        }
+    `;
+
+    const getHSLColor = (h, s, l, a = 1) => {
+        h = h % 360;
+        if (h < 0) h += 360;
+        s = Math.max(0, Math.min(1, s));
+        l = Math.max(0.35, Math.min(0.7, l)); // Clamp lightness for vivid colors
+        
+        let c = (1 - Math.abs(2 * l - 1)) * s;
+        let x = c * (1 - Math.abs((h / 60) % 2 - 1));
+        let m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+
+        if (0 <= h && h < 60) {
+            r = c; g = x; b = 0;
+        } else if (60 <= h && h < 120) {
+            r = x; g = c; b = 0;
+        } else if (120 <= h && h < 180) {
+            r = 0; g = c; b = x;
+        } else if (180 <= h && h < 240) {
+            r = 0; g = x; b = c;
+        } else if (240 <= h && h < 300) {
+            r = x; g = 0; b = c;
+        } else if (300 <= h && h < 360) {
+            r = c; g = 0; b = x;
+        }
+        return [r + m, g + m, b + m, a];
+    };
+
+    let baseHue;
+    let palette;
+    const generatePalette = () => {
+        const originalMulberry32Seed = mulberry32Seed;
+        mulberry32Seed = seed; // Reset seed for consistent palette generation
+
+        baseHue = rand(0, 360);
+        palette = [];
+        const numColors = randInt(3, 6);
+        for (let i = 0; i < numColors; i++) {
+            const hue = (baseHue + i * rand(40, 60)) % 360; // Spread hues
+            const saturation = rand(0.8, 1.0); // High saturation
+            const lightness = rand(0.5, 0.65); // Mid-range lightness
+            palette.push(getHSLColor(hue, saturation, lightness));
+        }
+
+        mulberry32Seed = originalMulberry32Seed; // Restore seed
+    };
+
+    let shapeData = [];
+    const geometryGenerators = [];
+
+    // --- Geometry for a filament / line segment (thin cylinder or prism) ---
+    function generateFilament(radius, length, segments) {
+        const positions = [];
+        const normals = [];
+        const indices = [];
+        const colors = [];
+
+        for (let i = 0; i <= segments; i++) {
+            const angle = (i / segments) * Math.PI * 2;
+            const x = radius * Math.cos(angle);
+            const y = radius * Math.sin(angle);
+
+            // Vertices at one end
+            positions.push(x, y, -length / 2);
+            normals.push(x, y, 0); // Normal pointing outwards from center axis
+            
+            // Vertices at the other end
+            positions.push(x, y, length / 2);
+            normals.push(x, y, 0);
+
+            const color = choose(palette);
+            colors.push(...color, ...color); // Apply same color to both ends of segment
+        }
+
+        for (let i = 0; i < segments; i++) {
+            const i0 = i * 2;
+            const i1 = i * 2 + 1;
+            const i2 = (i + 1) * 2;
+            const i3 = (i + 1) * 2 + 1;
+
+            // Two triangles for each side quad
+            indices.push(i0, i1, i3);
+            indices.push(i0, i3, i2);
+        }
+
+        return { positions, normals, colors, indices };
+    }
+
+    // --- Geometry for an "orb" (icosahedron-based sphere) ---
+    function generateIcosahedron(radius, subdivisions) {
+        const phi = (1 + Math.sqrt(5)) / 2;
+        let positions = [
+            -1, phi, 0, 1, phi, 0, -1, -phi, 0, 1, -phi, 0,
+            0, -1, phi, 0, 1, phi, 0, -1, -phi, 0, 1, -phi,
+            phi, 0, -1, phi, 0, 1, -phi, 0, -1, -phi, 0, 1
+        ];
+
+        let indices = [
+            0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11,
+            1, 5, 9, 7, 1, 9, 7, 6, 1, 7, 6, 10, 11, 10, 2,
+            11, 2, 9, 5, 11, 9, 2, 10, 6, 2, 6, 3, 2, 3, 8,
+            2, 8, 9, 3, 6, 7, 3, 7, 1, 3, 1, 9, 8, 3, 4,
+            4, 3, 9, 4, 9, 5, 4, 5, 11, 4, 11, 10, 4, 10, 6,
+            4, 6, 8
+        ];
+
+        // Normalize initial vertices
+        for (let i = 0; i < positions.length; i += 3) {
+            let x = positions[i];
+            let y = positions[i + 1];
+            let z = positions[i + 2];
+            let len = Math.sqrt(x * x + y * y + z * z);
+            positions[i] /= len;
+            positions[i + 1] /= len;
+            positions[i + 2] /= len;
+        }
+
+        // Subdivide triangles (naive approach, can be optimized with vertex cache)
+        for (let s = 0; s < subdivisions; s++) {
+            const newIndices = [];
+            const midpoints = new Map();
+
+            const getMidpoint = (p1Idx, p2Idx) => {
+                const key = `${Math.min(p1Idx, p2Idx)}_${Math.max(p1Idx, p2Idx)}`;
+                if (midpoints.has(key)) {
+                    return midpoints.get(key);
+                }
+
+                const p1 = [positions[p1Idx * 3], positions[p1Idx * 3 + 1], positions[p1Idx * 3 + 2]];
+                const p2 = [positions[p2Idx * 3], positions[p2Idx * 3 + 1], positions[p2Idx * 3 + 2]];
+                
+                const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2];
+                const len = Math.sqrt(mid[0] * mid[0] + mid[1] * mid[1] + mid[2] * mid[2]);
+
+                const newIdx = positions.length / 3;
+                positions.push(mid[0] / len, mid[1] / len, mid[2] / len); // Project to sphere
+                midpoints.set(key, newIdx);
+                return newIdx;
+            };
+
+            for (let i = 0; i < indices.length; i += 3) {
+                const v1 = indices[i];
+                const v2 = indices[i + 1];
+                const v3 = indices[i + 2];
+
+                const a = getMidpoint(v1, v2);
+                const b = getMidpoint(v2, v3);
+                const c = getMidpoint(v3, v1);
+
+                newIndices.push(v1, a, c);
+                newIndices.push(v2, b, a);
+                newIndices.push(v3, c, b);
+                newIndices.push(a, b, c);
+            }
+            indices = newIndices;
+        }
+
+        const normals = [];
+        const colors = [];
+        const color = choose(palette);
+        for (let i = 0; i < positions.length / 3; i++) {
+            normals.push(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]); // Sphere normals are same as positions (from origin)
+            colors.push(...color);
+        }
+
+        for (let i = 0; i < positions.length; i++) {
+            positions[i] *= radius;
+        }
+
+        return { positions, normals, colors, indices };
+    }
+
+
+    const initGL = (glContext) => {
+        gl = glContext;
+        if (!gl) {
+            throw new Error('Unable to initialize WebGL. Your browser may not support it.');
+        }
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); // Default source-over for fills
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+        program = createProgram(gl, vertexShader, fragmentShader);
+        gl.useProgram(program);
+
+        // Attribute locations
+        const a_position_loc = gl.getAttribLocation(program, 'a_position');
+        const a_normal_loc = gl.getAttribLocation(program, 'a_normal');
+        const a_color_loc = gl.getAttribLocation(program, 'a_color');
+
+        // Uniform locations
+        u_worldMatrixLoc = gl.getUniformLocation(program, 'u_worldMatrix');
+        u_viewMatrixLoc = gl.getUniformLocation(program, 'u_viewMatrix');
+        u_projectionMatrixLoc = gl.getUniformLocation(program, 'u_projectionMatrix');
+        u_lightDirectionLoc = gl.getUniformLocation(program, 'u_lightDirection');
+        u_lightColorLoc = gl.getUniformLocation(program, 'u_lightColor');
+        u_ambientColorLoc = gl.getUniformLocation(program, 'u_ambientColor');
+        u_timeLoc = gl.getUniformLocation(program, 'u_time');
+
+        // Setup VAO (if supported)
+        const ext = gl.getExtension('OES_vertex_array_object');
+        if (ext) {
+            vao = ext.createVertexArrayOES();
+            ext.bindVertexArrayOES(vao);
+        }
+
+        // Create buffers
+        vertexBuffer = gl.createBuffer();
+        normalBuffer = gl.createBuffer();
+        colorBuffer = gl.createBuffer();
+        indexBuffer = gl.createBuffer();
+        
+        gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+        gl.enableVertexAttribArray(a_position_loc);
+        gl.vertexAttribPointer(a_position_loc, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+        gl.enableVertexAttribArray(a_normal_loc);
+        gl.vertexAttribPointer(a_normal_loc, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+        gl.enableVertexAttribArray(a_color_loc);
+        gl.vertexAttribPointer(a_color_loc, 4, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+
+        if (ext) {
+            ext.bindVertexArrayOES(null); // Unbind VAO
+        }
+
+        // Set static uniforms
+        gl.uniform3f(u_lightDirectionLoc, 0.5, 0.7, 1.0); // Light from top-front-right
+        gl.uniform3f(u_lightColorLoc, 0.9, 0.9, 0.9);
+        gl.uniform3f(u_ambientColorLoc, 0.1, 0.1, 0.1);
+
+        // Pre-allocate matrices
+        const projectionMatrix = mat4.create();
+        mat4.perspective(projectionMatrix, (Math.PI / 180) * 45, width / height, 0.1, 100);
+        gl.uniformMatrix4fv(u_projectionMatrixLoc, false, projectionMatrix);
+
+        generatePalette();
+        resetScene();
+    };
+
+    let filamentCount;
+    let filamentLength;
+    let filamentRadius;
+    let orbRadius;
+    let orbSubdivisions;
+    let rotationSpeed;
+    let phaseSpeed;
+    let driftSpeed;
+    let cameraDistance;
+
+    let filaments = [];
+    let orbs = [];
+
+    const resetScene = () => {
+        const originalMulberry32Seed = mulberry32Seed;
+        mulberry32Seed = seed + Math.floor(time / cycleSec); // Evolve scene based on current cycle
+
+        filamentCount = randInt(20, 40) * density;
+        filamentLength = rand(0.5, 1.5) * density;
+        filamentRadius = rand(0.01, 0.03) * density;
+        orbRadius = rand(0.1, 0.2) * density;
+        orbSubdivisions = randInt(1, 2); // 1 or 2 subdivisions for icosahedron
+
+        rotationSpeed = rand(0.2, 0.8) * speed * randSign(); // Rad/s
+        phaseSpeed = rand(0.5, 1.5) * speed * randSign(); // Wave speed
+        driftSpeed = rand(0.05, 0.15) * speed; // Object drift speed
+        cameraDistance = rand(5, 8); // Keep camera distance relatively fixed
+
+        filaments = [];
+        for (let i = 0; i < filamentCount; i++) {
+            const data = generateFilament(filamentRadius, filamentLength, randInt(4, 8));
+            filaments.push({
+                ...data,
+                modelMatrix: mat4.create(),
+                color: choose(palette),
+                initialAngle: rand(0, Math.PI * 2),
+                orbitalRadius: rand(1.5, 3.5),
+                driftAngleX: rand(0, Math.PI * 2),
+                driftAngleY: rand(0, Math.PI * 2),
+                rotationX: rand(0.3, 1.0) * randSign() * speed,
+                rotationY: rand(0.3, 1.0) * randSign() * speed,
+                rotationZ: rand(0.3, 1.0) * randSign() * speed,
+                waveOffset: rand(0, Math.PI * 2),
+                baseHueOffset: rand(-30, 30),
+            });
+        }
+
+        orbs = [];
+        const orbCount = randInt(3, 5) * density;
+        for (let i = 0; i < orbCount; i++) {
+            const data = generateIcosahedron(orbRadius, orbSubdivisions);
+            orbs.push({
+                ...data,
+                modelMatrix: mat4.create(),
+                color: choose(palette),
+                orbitalRadius: rand(1.0, 2.5),
+                initialAngle: rand(0, Math.PI * 2),
+                rotationSpeed: rand(0.5, 1.2) * randSign() * speed,
+                driftSpeed: rand(0.1, 0.3) * speed,
+                baseHueOffset: rand(-30, 30),
+            });
+        }
+
+        mulberry32Seed = originalMulberry32Seed; // Restore seed
+    };
+
+    const drawScene = () => {
+        gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+        gl.clearColor(0.0, 0.0, 0.0, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.uniform1f(u_timeLoc, time);
+
+        const viewMatrix = mat4.create();
+        const cameraEye = [
+            cameraDistance * Math.sin(time * 0.1 * speed),
+            cameraDistance * Math.cos(time * 0.07 * speed),
+            cameraDistance * Math.cos(time * 0.15 * speed)
+        ];
+        const cameraCenter = [0, 0, 0];
+        const cameraUp = [0, 1, 0];
+        mat4.lookAt(viewMatrix, cameraEye, cameraCenter, cameraUp);
+        gl.uniformMatrix4fv(u_viewMatrixLoc, false, viewMatrix);
+
+        const ext = gl.getExtension('OES_vertex_array_object');
+        if (ext) {
+            ext.bindVertexArrayOES(vao);
+        } else {
+            const a_position_loc = gl.getAttribLocation(program, 'a_position');
+            const a_normal_loc = gl.getAttribLocation(program, 'a_normal');
+            const a_color_loc = gl.getAttribLocation(program, 'a_color');
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.enableVertexAttribArray(a_position_loc);
+            gl.vertexAttribPointer(a_position_loc, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+            gl.enableVertexAttribArray(a_normal_loc);
+            gl.vertexAttribPointer(a_normal_loc, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.enableVertexAttribArray(a_color_loc);
+            gl.vertexAttribPointer(a_color_loc, 4, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        }
+
+
+        // Draw filaments
+        for (const filament of filaments) {
+            const currentHue = (baseHue + filament.baseHueOffset + Math.sin(time * 0.5 * speed + filament.waveOffset) * 20) % 360;
+            const modulatedColor = getHSLColor(currentHue, 0.85, 0.6); // Use a slightly higher lightness for glow pass
+            const coreColor = getHSLColor(currentHue, 1.0, 0.5);
+
+            // Calculate model matrix for core geometry
+            let modelMatrix = mat4.create();
+            mat4.rotate(modelMatrix, modelMatrix, filament.initialAngle + time * rotationSpeed, [0, 0, 1]); // Global rotation
+            const orbitalX = filament.orbitalRadius * Math.cos(time * driftSpeed + filament.driftAngleX);
+            const orbitalY = filament.orbitalRadius * Math.sin(time * driftSpeed + filament.driftAngleY);
+            mat4.translate(modelMatrix, modelMatrix, [orbitalX, orbitalY, 0]);
+            mat4.rotate(modelMatrix, modelMatrix, time * filament.rotationX, [1, 0, 0]);
+            mat4.rotate(modelMatrix, modelMatrix, time * filament.rotationY, [0, 1, 0]);
+            mat4.rotate(modelMatrix, modelMatrix, time * filament.rotationZ, [0, 0, 1]);
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, modelMatrix);
+
+            // Draw wide, low-alpha glow stroke
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // Additive blending for glow
+            const glowScale = 4.0 + Math.sin(time * phaseSpeed + filament.waveOffset) * 0.5 + 0.5; // Pulsing scale
+            let glowMatrix = mat4.create();
+            mat4.scale(glowMatrix, modelMatrix, [glowScale, glowScale, 1.0]); // Scale radius for glow
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, glowMatrix);
+
+            const glowColors = new Float32Array(filament.colors.length);
+            for (let i = 0; i < filament.colors.length / 4; i++) {
+                glowColors[i * 4] = modulatedColor[0];
+                glowColors[i * 4 + 1] = modulatedColor[1];
+                glowColors[i * 4 + 2] = modulatedColor[2];
+                glowColors[i * 4 + 3] = 0.25; // Low alpha for glow
+            }
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(filament.positions), gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(filament.normals), gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, glowColors, gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(filament.indices), gl.STATIC_DRAW);
+            gl.drawElements(gl.TRIANGLES, filament.indices.length, gl.UNSIGNED_SHORT, 0);
+
+            // Draw thin, high-alpha core stroke
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); // Normal blending for core
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, modelMatrix); // Use original model matrix
+
+            const coreColors = new Float32Array(filament.colors.length);
+            for (let i = 0; i < filament.colors.length / 4; i++) {
+                coreColors[i * 4] = coreColor[0];
+                coreColors[i * 4 + 1] = coreColor[1];
+                coreColors[i * 4 + 2] = coreColor[2];
+                coreColors[i * 4 + 3] = 0.9; // High alpha for core
+            }
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, coreColors, gl.STATIC_DRAW);
+            gl.drawElements(gl.TRIANGLES, filament.indices.length, gl.UNSIGNED_SHORT, 0);
+        }
+
+        // Draw orbs
+        for (const orb of orbs) {
+            const currentHue = (baseHue + orb.baseHueOffset + Math.cos(time * 0.3 * speed) * 30) % 360;
+            const modulatedColor = getHSLColor(currentHue, 0.85, 0.6);
+            const coreColor = getHSLColor(currentHue, 1.0, 0.5);
+
+            let modelMatrix = mat4.create();
+            mat4.rotate(modelMatrix, modelMatrix, orb.initialAngle + time * orb.rotationSpeed, [0.5, 1, 0.2]); // Orbit
+            const orbitalX = orb.orbitalRadius * Math.cos(time * orb.driftSpeed);
+            const orbitalY = orb.orbitalRadius * Math.sin(time * orb.driftSpeed);
+            mat4.translate(modelMatrix, modelMatrix, [orbitalX, orbitalY, 0]);
+            mat4.rotate(modelMatrix, modelMatrix, time * 0.7 * orb.rotationSpeed, [0.1, 1, 0.5]); // Self-rotation
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, modelMatrix);
+
+            // Draw glow orb (slightly larger, lower alpha)
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // Additive blending for glow
+            const glowScale = 1.2 + Math.sin(time * 0.8 * speed + orb.initialAngle) * 0.1;
+            let glowMatrix = mat4.create();
+            mat4.scale(glowMatrix, modelMatrix, [glowScale, glowScale, glowScale]);
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, glowMatrix);
+
+            const glowColors = new Float32Array(orb.colors.length);
+            for (let i = 0; i < orb.colors.length / 4; i++) {
+                glowColors[i * 4] = modulatedColor[0];
+                glowColors[i * 4 + 1] = modulatedColor[1];
+                glowColors[i * 4 + 2] = modulatedColor[2];
+                glowColors[i * 4 + 3] = 0.2; // Low alpha for orb glow
+            }
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(orb.positions), gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(orb.normals), gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, glowColors, gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(orb.indices), gl.STATIC_DRAW);
+            gl.drawElements(gl.TRIANGLES, orb.indices.length, gl.UNSIGNED_SHORT, 0);
+
+            // Draw core orb
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); // Normal blending for core
+            gl.uniformMatrix4fv(u_worldMatrixLoc, false, modelMatrix);
+
+            const coreColors = new Float32Array(orb.colors.length);
+            for (let i = 0; i < orb.colors.length / 4; i++) {
+                coreColors[i * 4] = coreColor[0];
+                coreColors[i * 4 + 1] = coreColor[1];
+                coreColors[i * 4 + 2] = coreColor[2];
+                coreColors[i * 4 + 3] = 0.8; // High alpha for orb core
+            }
+            gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, coreColors, gl.STATIC_DRAW);
+            gl.drawElements(gl.TRIANGLES, orb.indices.length, gl.UNSIGNED_SHORT, 0);
+        }
+
+        if (ext) {
+            ext.bindVertexArrayOES(null);
+        }
+    };
+
+    window.advanceFrame = () => {
+        time += dt;
+        window.currentFrame++;
+
+        if (time >= cycleSec) {
+            time = 0; // Reset time to keep it within a manageable range for sin/cos
+            resetScene();
+        }
+        
+        drawScene();
+    };
+
+    window.advanceFrames = (n) => {
+        for (let i = 0; i < n; i++) {
+            window.advanceFrame();
+        }
+    };
+
+    let contextLostTimeout;
+    const handleContextLost = (event) => {
+        event.preventDefault();
+        console.warn('WebGL context lost. Attempting to restore...');
+        clearTimeout(contextLostTimeout); // Clear any pending READY setting
+        window.READY = false; // Indicate not ready during recovery
+    };
+
+    const handleContextRestored = () => {
+        console.log('WebGL context restored. Re-initializing GL resources...');
+        init(); // Re-initialize all GL resources
+        console.log('GL resources re-initialized after context restore.');
+        // Set READY after a short delay to ensure everything is stable
+        contextLostTimeout = setTimeout(() => {
+            window.READY = true;
+            console.log('Window READY after context restore');
+        }, 500); // Wait 500ms before declaring READY
+    };
+
+    const init = () => {
+        gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
+        if (!gl) {
+             gl = canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
+        }
+        if (!gl) {
+            console.error("Failed to get WebGL context.");
+            return;
+        }
+
+        canvas.addEventListener('webglcontextlost', handleContextLost, false);
+        canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+        initGL(gl);
+        window.currentFrame = 0;
+        time = 0; // Ensure time starts at 0 on init
+
+        // Delay setting READY to true to allow for potential early context loss/restore
+        contextLostTimeout = setTimeout(() => {
+            window.READY = true;
+            console.log('Window READY after initial setup');
+        }, 500); // 500ms delay
+    };
+
+    // Initialize everything
+    init();
+
+</script>
+</body>
+</html>
