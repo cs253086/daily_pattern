@@ -1840,5 +1840,16 @@
     "seedsVerified": "1-15, 12345",
     "nearestNeighbour": "kuramotochimera",
     "nearestDistance": 0.696
+  },
+  {
+    "date": "2026-12-02",
+    "inspirationSource": "WebSearch (2026-12-02), category: traditional textile/tiling/ornament tradition. Celtic knotwork built by Bain's grid method (George Bain, Celtic Art: The Methods of Construction, 1951): a single continuous interlace over/under on a lattice of crossings, one strand weaving over then under around each grid edge. Sources (search snippets): https://www.d.umn.edu/~ddunham/dunbrid00.pdf, https://nrich.maths.org/5785, https://fse.studenttheses.ub.rug.nl/30437/1/bMATH_2023_SinnemaMT.pdf",
+    "idea": "Celtic knot interlace as a continuous over/under strand on a grid. Rejected before building: the construction is an over/under interlace on a lattice, the same archetype as kolam.html (2026-10-29, a single line over/under on a dot lattice) and hitomezashi.html (2026-11-28, binary over/under stitch lattice). A novelty failure against those two was predicted, so no engine was written.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Structural archetype collision: grid over/under interlace already shipped as kolam (2026-10-29) and hitomezashi (2026-11-28). Predicted novelty failure, so no engine was built. Popular-format check (WebSearch, 2026-12-02) found no verified uncovered format; results were generic satisfying-loop coverage (Irish Times, DEV Community, gridfiti, Inquirer). No view counts or verified channel rankings.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
