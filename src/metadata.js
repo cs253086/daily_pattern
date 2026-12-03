@@ -328,7 +328,6 @@ export function buildMetadata(info = {}) {
   const { mood, subject } = pickMoodAndSubject(
     subjectCandidatesFor(info.engineName, info.engineIs3D, info.patternName), h, recent,
   );
-  const useCase = pick(USE_CASES, h >>> 6);
   if (info.persistTitle !== false) {
     writeRecentTitles([`${mood} ${subject}`, ...recent.filter((t) => t !== `${mood} ${subject}`)]);
   }
@@ -373,18 +372,7 @@ export function buildMetadata(info = {}) {
   // behind it; that's implementation detail, not marketing copy.
   const hasAudio = !!info.hasAudio;
   const audioHookFragment = hasAudio ? ' with calming ambient music' : ', silent & looping';
-  const hook = `${mood} ${subject} — ${durLabel.phrase} of vivid, ever-shifting geometric visuals${audioHookFragment}, perfect ${useCase.toLowerCase()}, deep sleep, or focus.`;
-
-  // "every few minutes" is literally true now: src/render.js re-seeds the
-  // engine into a fresh composition each scene (~4 min) with a crossfade
-  // between them, so this is an accurate description, not marketing spin.
-  const visualParagraph = info.sceneMix
-    ? `It opens with today's ${subject.toLowerCase()}, then keeps moving: every couple of minutes the scene dissolves into a completely different pattern — tilings, lattices, spirals, lit 3D forms and more, all sharing one colour palette — so the hour is a journey through dozens of designs, never a loop. Expect bold, saturated colour, sharp-edged geometry, and something new on screen whenever you glance back. No two days play the same sequence.`
-    : 'Watch bold, saturated colour and crisp geometry keep transforming across the full runtime — every few minutes the pattern dissolves into a fresh arrangement of the same design, so it never settles into a loop. Expect kaleidoscopic symmetry, sharp-edged polygons, and a palette that drifts and deepens the longer you watch. No two days look quite the same, so there\'s always something new if you check back tomorrow.';
-
-  const audioParagraph = hasAudio
-    ? 'This video features a soft ambient soundtrack that plays quietly in the background alongside the visuals. Works great as animated wallpaper, a TV or desktop screensaver, or company while you work, study, code, read, journal, do yoga, or wind down before sleep.'
-    : 'This video is completely silent — no music, no talking, no sound effects — so you can pair it with your own playlist, a podcast, white noise, or just enjoy it on mute. Works great as animated wallpaper, a TV or desktop screensaver, or an ambient backdrop while working, studying, coding, reading, journaling, meditating, doing yoga, or winding down before sleep.';
+  const hook = `${mood} ${subject} — ${durLabel.phrase} of vivid, ever-shifting geometric visuals${audioHookFragment} for sleep, focus or relaxing.`;
 
   // Music credit is a courtesy, not a legal requirement (only CC0-licensed
   // tracks are used — see src/stockMusic.js), same spirit as the image
@@ -414,20 +402,11 @@ export function buildMetadata(info = {}) {
   const description = [
     hook,
     subCtaTop ? `Subscribe for a new pattern every day: ${subscribeUrl}` : undefined,
-    '',
-    visualParagraph,
-    '',
-    audioParagraph,
-    creditLine ? '' : undefined,
     creditLine,
-    musicCreditLine ? '' : undefined,
     musicCreditLine,
-    '',
-    `New ${mood.toLowerCase()} ${subject.toLowerCase()} every day — subscribe so you never miss tomorrow's.`,
-    subscribeUrl && !subCtaTop ? `Subscribe: ${subscribeUrl}` : undefined,
     playlistUrl ? `Every full-length video so far: ${playlistUrl}` : undefined,
-    '',
-    '#generativeart #screensaver #ambient #relaxing #hypnotic',
+    subscribeUrl && !subCtaTop ? `Subscribe: ${subscribeUrl}` : undefined,
+    '#generativeart #screensaver #sleep #focus',
   ].filter((line) => line !== undefined).join('\n');
 
   const mandalaTags = MANDALA_ENGINES.includes(String(info.engineName || '').trim()) ? MANDALA_TAGS : [];
@@ -435,7 +414,7 @@ export function buildMetadata(info = {}) {
   // search-friendly subject instead (see searchSubjectFor above).
   const invented = cleanPatternName(info.patternName);
   const inventedTags = invented && invented !== subject ? [invented, `${invented} screensaver`] : [];
-  const tags = buildTags([mood, subject, ...mandalaTags, ...inventedTags, `${subject} screensaver`, `${durLabel.tag} screensaver`, 'relaxing screensaver', 'generative screensaver', durLabel.tag]);
+  const tags = buildTags([mood, subject, ...mandalaTags, ...inventedTags, `${subject} screensaver`, 'sleep', 'focus', `${durLabel.tag} screensaver`, 'relaxing screensaver', 'generative screensaver', durLabel.tag]);
 
   // YouTube Shorts: keep the title short, lead the description with the same
   // hook style (short-form viewers decide in the first line too), include
