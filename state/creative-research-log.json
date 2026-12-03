@@ -1851,5 +1851,33 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-03",
+    "inspirationSource": "WebSearch (2026-12-03), category: random architectural or typographic movement. Suprematism (Kazimir Malevich, 1915): rigid geometric blocks set on diagonals in open space, one dominant block with small floating satellites. Sources (search snippets): https://www.moma.org/collection/works/80385 (Suprematist Composition: White on White), https://smarthistory.org/?p=44338 (Airplane Flying, diagonal blocks read as rising), https://www.stedelijk.nl/en/collection/3133-kazimir-malevich-suprematistische-compositie-(met-acht-rode-rechthoeken) (Eight Red Rectangles, forms floating in boundless space).",
+    "idea": "A Suprematist block field: rigid coloured rectangles on black, each on its own slow Lissajous orbit and tilt, painter's order, with a sliding inner stripe. Round 1 (seven similar-size blocks) and round 2 (one dominant block plus small satellites) were built and validated; a round-3 variant with a travelling black slit was also measured.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built a candidate (suprematist.html, not committed). It passed validate.js on seed 12345 and the 16-seed battery in round 1 (all PASS, thinnest margins compositionDrift 0.068 and projectedRise +30 at seed 12345), and frames at 25% of the cycle were viewed. The novelty gate failed in every round: round 1 measured 0.522 vs lattice3d; round 2 (dominant block plus satellites) measured 0.549 vs torusrings3d; round 3 (black slit variant) measured 0.524 vs auto-2026-11-01-nasa-science. Flat coloured blocks on black read as the same composition family as the lit 3D and NASA-palette engines under the colour-blind descriptor. Stopped after three structural rounds, within the 4-round limit, and did not ship. Popular-format check (WebSearch, 2026-12-03) found no verified 2026 ranking; results were generic satisfying-video coverage, so no popular-format engine was built.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "torusrings3d.html (round 2 design; round 1 nearest was lattice3d.html at 0.522)",
+    "nearestDistance": 0.549
   }
 ]
