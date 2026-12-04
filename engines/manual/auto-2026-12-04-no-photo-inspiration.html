@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Luminous Crystalline Lattice">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #000000;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="artCanvas"></canvas>
+<script>
+// --- Mulberry32 PRNG ---
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// --- URL Params ---
+const urlParams = new URLSearchParams(window.location.search);
+const seed = parseInt(urlParams.get('seed') || '20261204', 10);
+const width = parseInt(urlParams.get('width') || '1920', 10);
+const height = parseInt(urlParams.get('height') || '1080', 10);
+const fps = parseInt(urlParams.get('fps') || '24', 10);
+const duration = parseFloat(urlParams.get('duration') || '3600');
+const speed = parseFloat(urlParams.get('speed') || '1');
+
+const rng = mulberry32(seed);
+
+// --- Canvas & Context Setup ---
+const canvas = document.getElementById('artCanvas');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
+
+// --- Palette Generation ---
+const baseHue = rng() * 360;
+const paletteHues = [
+  baseHue,
+  (baseHue + 60) % 360,
+  (baseHue + 140) % 360,
+  (baseHue + 220) % 360,
+  (baseHue + 300) % 360
+];
+
+function getPaletteColor(index, lightness = 52) {
+  const h = paletteHues[index % paletteHues.length];
+  return `hsl(${h}, 95%, ${lightness}%)`;
+}
+
+// --- Precompute Geometry Elements (Constant-count morphing / lattice structure) ---
+const numUnits = 70;
+const units = [];
+
+for (let i = 0; i < numUnits; i++) {
+  // Each unit has starting and target positions + properties to evolve over the hour
+  units.push({
+    x: (rng() - 0.5) * width * 1.2,
+    y: (rng() - 0.5) * height * 1.2,
+    targetX: (rng() - 0.5) * width * 1.2,
+    targetY: (rng() - 0.5) * height * 1.2,
+    size: 60 + rng() * 120,
+    sides: 3 + Math.floor(rng() * 4), // triangles, squares, pentagons, hexagons
+    hueIndex: Math.floor(rng() * paletteHues.length),
+    spinRate: (rng() > 0.5 ? 1 : -1) * (0.4 + rng() * 1.2),
+    phase: rng() * Math.PI * 2,
+    morphSpeed: 0.05 + rng() * 0.15
+  });
+}
+
+// --- Engine State ---
+window.currentFrame = 0;
+window.TOTAL_FRAMES = Math.round(duration * fps);
+window.READY = false;
+
+// --- Animation Frame Advance ---
+window.advanceFrame = function() {
+  let dt = 1 / fps;
+  let time = window.currentFrame * dt * speed;
+
+  // Clear canvas completely to pure black every frame (mandatory hard reset)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+
+  // Slow global drift & breathing
+  let globalScale = 1.0 + Math.sin(time * 0.2) * 0.08;
+  ctx.scale(globalScale, globalScale);
+  ctx.rotate(time * 0.05);
+
+  // Update and draw units (Luminous geometric shapes with glow underlays)
+  for (let i = 0; i < units.length; i++) {
+    let u = units[i];
+
+    // Morph positions smoothly toward targets to ensure composition evolves over time
+    let progress = Math.sin(time * u.morphSpeed + u.phase) * 0.5 + 0.5;
+    // Periodically assign new targets when progress cycles
+    if ((time * u.morphSpeed + u.phase) % (Math.PI * 2) < 0.05) {
+      u.targetX = (rng() - 0.5) * width * 1.1;
+      u.targetY = (rng() - 0.5) * height * 1.1;
+    }
+
+    let cx = u.x + (u.targetX - u.x) * 0.02;
+    let cy = u.y + (u.targetY - u.y) * 0.02;
+    u.x = cx;
+    u.y = cy;
+
+    // Unit-level dynamics: individual rotation, pulsing scale, travelling wave phase
+    let unitScale = u.size * (0.8 + 0.3 * Math.sin(time * 1.5 + u.phase));
+    let unitRotation = time * u.spinRate + Math.sin(time * 0.8 + u.phase) * 0.5;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(unitRotation);
+
+    // Color derivation with high saturation and proper lightness
+    let colorIndex = (u.hueIndex + Math.floor(time * 0.1)) % paletteHues.length;
+    let strokeColor = getPaletteColor(colorIndex, 55);
+    let glowColor = getPaletteColor(colorIndex + 1, 48);
+
+    // GLOW PASS 1: Wide, low-alpha stroke for bloom/glow effect
+    ctx.beginPath();
+    let sides = u.sides;
+    for (let s = 0; s < sides; s++) {
+      let angle = (s / sides) * Math.PI * 2;
+      let px = Math.cos(angle) * unitScale;
+      let py = Math.sin(angle) * unitScale;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = glowColor;
+    ctx.globalAlpha = 0.22;
+    ctx.stroke();
+
+    // GLOW PASS 2: Medium glow layer
+    ctx.lineWidth = 6;
+    ctx.globalAlpha = 0.45;
+    ctx.stroke();
+
+    // CORE PASS: Crisp, bright core stroke
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = strokeColor;
+    ctx.globalAlpha = 0.95;
+    ctx.stroke();
+
+    // Secondary inner geometric detail for density and richness
+    ctx.beginPath();
+    let innerScale = unitScale * 0.5;
+    for (let s = 0; s < sides; s++) {
+      let angle = (s / sides) * Math.PI * 2 + Math.PI / sides;
+      let px = Math.cos(angle) * innerScale;
+      let py = Math.sin(angle) * innerScale;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = getPaletteColor(colorIndex + 2, 60);
+    ctx.globalAlpha = 0.8;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Initialization ---
+window.addEventListener('DOMContentLoaded', () => {
+  window.READY = true;
+});
+</script>
+</body>
+</html>
