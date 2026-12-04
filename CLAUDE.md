@@ -9553,6 +9553,27 @@ clean pass above the 0.60 threshold.
 
 `ENGINE_SUBJECTS`: `hopffibers: 'Linked Hopf Tori'` in `src/metadata.js`.
 
+## Wind-ripple crest engine (`aeolianripple.html`) — 2026-12-04
+
+Daily creative-research routine. Category was "random natural structure". An open WebSearch on wind-blown sand surfaced aeolian ripples: a steady wind organises a loose bed into a regular train of asymmetric ripples, each with a gentle windward (stoss) slope and a steep leeward (lee) slope in shadow, and crests that wave, coarsen, bifurcate and drift. Sources (search snippets only): Andreotti et al., "Blown by wind: nonlinear dynamics of aeolian sand ripples", Phys. Rev. Lett. 96, 028001 (2006), https://www.phys.ens.psl.eu/~foldingslidingstretchinglab/papers/A24_PhysRevLett_96_028001.pdf ; the long-wave continuum model, https://personal.math.ubc.ca/~njb/Research/ripples.pdf ; https://arxiv.org/pdf/0807.4284 . The ripple-index figure (height/wavelength about 18 for sand) is from the same search and is not used. Popular-format check the same day found no verified uncovered loop format (only generic satisfying-loop rankings, https://fluxnote.io/blog/satisfying-videos-youtube-channel-guide-2026-start-and-monetize), so none was built.
+
+**What it is**: a Canvas2D train of wind ripples. Crests run across the frame, wave along their length, and each ripple's lit stoss face is filled with a luma-equal palette slot, while the lee side is left black as true shadow. The composition is lit windward faces separated by black shadow, not a filled field and not stripes: nothing else in the pool draws per-face light-and-shadow relief from a sawtooth profile.
+
+**Motion** (coverage-neutral by construction): crest waviness travels along the train with an integer phase count across crests (zero-sum lateral displacement, the doylespiral/rosenspikes technique). The lee fraction breathes on a second travelling wave, and a single shared offset is solved each frame so the total lit area in view is exactly constant. A plain zero-sum breathing wave was not enough: ripples at the frame edges enter and leave the view as their crests wave, and that edge effect does not cancel. Each lit face is luma-equal, so the redistribution of faces does not trend mean brightness.
+
+**Bugs and iterations, found by the gates and by looking**:
+1. First draft (lee fraction 0.38 +/- 0.13, waviness 1-2 periods): 3/16 seeds passed. Most failed unitMotion (60-76% of the 0.25 s change explained by one rigid fit: a train of near-parallel crests is almost a rigid translation) and several failed brightness trend.
+2. Stronger lee breathing (+/- 0.24, integer count 2-3, waviness 2-3 periods): 14/16. Seeds 9 and 15 still projected +54 and +135 luma.
+3. Re-centring the breathing wave over the ripples visible in the frame: still +70 and +53 on seeds 1 and 15. The residual was the frame-edge effect above.
+4. Final: a per-frame secant solve for one shared lee offset so the lit area in view equals its t=0 value. Lit area is exact by construction, so the residual trend disappeared. 16/16.
+5. Looked at rendered frames at seed 12345 and seed 7: vivid, saturated, legible lit faces with crisp black shadows. Honest reading: it reads as bold wavy op-art stripes more than as sand, so the ripple reference is structural (asymmetric stoss/lee, wavy crests) rather than literal. The gates are what it has to pass, and it does.
+
+**Verified** (final): `validateEngine()` 16/16 on seeds 1-15 plus 12345, and `node src/validate.js engines/manual/aeolianripple.html` ok on 12345 (projectedRise 13.2, compositionDrift 0.054, unitMotionNonRigidFrac 0.474, fastMotion 41.6 vs floor 8.2, avgMsPerFrame 2.9). Battery margins: avgSat 82.8-90 (vs 22), peakNearWhiteFrac 0, projectedRise -101 to +20.5 (vs 50), compositionDrift 0.045-0.066 (vs 0.015), unitMotionNonRigidFrac 0.463-0.727 (vs 0.40; seed 2 at 0.463 is the thinnest), fastMotion 43-57 against floors 7.4-8.4. Note the sandbox's Chrome sample run was slow for some engines; the battery was run serially.
+
+**Novelty gate**: measured against all 121 engines in `engines/manual/` (fingerprints cached from earlier sessions where unchanged, 2-seed by 3-frame average; the committed cache was not updated). Nearest neighbour is `stripweave` at distance **1.090** (next `lightstreams` 1.138, `shockwave` 1.270). Clean pass above the 0.60 threshold.
+
+`ENGINE_SUBJECTS`: `aeolianripple: 'Wind Ripple Crests'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

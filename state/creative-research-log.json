@@ -1879,5 +1879,16 @@
     ],
     "nearestNeighbour": "torusrings3d.html (round 2 design; round 1 nearest was lattice3d.html at 0.522)",
     "nearestDistance": 0.549
+  },
+  {
+    "date": "2026-12-04",
+    "inspirationSource": "WebSearch (2026-12-04), category: random natural structure. Aeolian (wind) ripples on sand: Andreotti et al., Phys. Rev. Lett. 96, 028001 (2006), https://www.phys.ens.psl.eu/~foldingslidingstretchinglab/papers/A24_PhysRevLett_96_028001.pdf ; long-wave continuum model, https://personal.math.ubc.ca/~njb/Research/ripples.pdf ; https://arxiv.org/pdf/0807.4284 (search snippets)",
+    "idea": "Wind ripple train: lit windward (stoss) faces between wavy crest lines, lee sides left black as shadow. Crest waviness travels along the train (zero-sum); lee fraction breathes with a per-frame solved offset so lit area in view is exact.",
+    "engineName": "aeolianripple",
+    "outcome": "shipped",
+    "reason": "16/16 validateEngine (seeds 1-15 + 12345); CLI ok on 12345; novelty 1.090 vs stripweave. Popular-format check found no verified uncovered loop format. Thin margin: unitMotion 0.463 on seed 2. Looks more like op-art stripes than literal sand.",
+    "seedsVerified": "1-15,12345",
+    "nearestNeighbour": "stripweave",
+    "nearestDistance": 1.09
   }
 ]
