@@ -94,6 +94,7 @@ jobs:
           # feature.
           NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
           IMAGE_PALETTE: ${{ vars.IMAGE_PALETTE }}
           # Background music: a CC0 track from Jamendo.
