@@ -121,6 +121,50 @@ async function fetchPixabayImage({ date, seed }) {
   };
 }
 
+// --- Pexels ----------------------------------------------------------------
+// Added 2026-12-05 after NASA APOD (no key -> DEMO_KEY, 503s), Pixabay and
+// the Met (410 Gone) all failed for three days running. Pexels is one of the
+// most-used free photo libraries and has a free API key. Its licence (the
+// Pexels License) does not require attribution, but its API terms ask for a
+// link back to Pexels, so the photographer and Pexels page are kept in the
+// explanation text. Same rotating search-term approach as Pixabay above.
+// Docs: https://www.pexels.com/api/documentation/ (header: Authorization).
+const PEXELS_QUERIES = [
+  "abstract texture", "geometric pattern", "nature pattern", "crystal macro",
+  "aurora sky", "desert dunes", "ocean waves", "forest canopy", "mountain range",
+  "stained glass", "marble texture", "ice formation", "night city lights",
+  "coral reef", "waterfall", "clouds sky", "sand ripples", "autumn leaves",
+];
+
+async function fetchPexelsImage({ date, seed }) {
+  const apiKey = process.env.PEXELS_API_KEY;
+  if (!apiKey) { console.warn("[imageSources] PEXELS_API_KEY not set; skipping Pexels."); return null; }
+  const h = hashStr(`${seed ?? date}:pexels`);
+  const q = PEXELS_QUERIES[h % PEXELS_QUERIES.length];
+  const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&orientation=landscape&size=large&per_page=40`;
+  let res;
+  try {
+    res = await fetchWithTimeout(url, { ms: 10000, headers: { Authorization: apiKey } });
+  } catch (e) {
+    console.warn(`[imageSources] Pexels fetch failed: ${e.message}`);
+    return null;
+  }
+  if (!res.ok) { console.warn(`[imageSources] Pexels ${res.status} ${res.statusText}`); return null; }
+  const j = await res.json().catch(() => null);
+  const photos = j && Array.isArray(j.photos) ? j.photos : [];
+  if (photos.length === 0) return null;
+  const photo = photos[h % photos.length];
+  const imageUrl = photo.src?.large2x || photo.src?.large || photo.src?.original;
+  if (!imageUrl) return null;
+  const alt = (photo.alt || q).trim();
+  return {
+    imageUrl,
+    title: alt,
+    explanation: `A photo "${alt}" by ${photo.photographer} on Pexels (${photo.url}).`,
+    source: "Pexels",
+  };
+}
+
 // --- The Met Open Access ------------------------------------------------
 const MET_QUERIES = [
   'landscape', 'flowers', 'geometric', 'textile', 'mosaic', 'ornament', 'pattern',
@@ -222,6 +266,7 @@ async function fetchSmithsonianImage({ date, seed }) {
 const PROVIDERS = [
   { key: 'apod', label: 'NASA APOD', fetch: fetchApodProvider },
   { key: 'pixabay', label: 'Pixabay', fetch: fetchPixabayImage },
+  { key: 'pexels', label: 'Pexels', fetch: fetchPexelsImage },
   { key: 'met', label: 'The Met Open Access', fetch: fetchMetImage },
   { key: 'smithsonian', label: 'Smithsonian Open Access', fetch: fetchSmithsonianImage },
 ];
