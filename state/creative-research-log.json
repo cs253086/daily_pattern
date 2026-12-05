@@ -1890,5 +1890,16 @@
     "seedsVerified": "1-15,12345",
     "nearestNeighbour": "stripweave",
     "nearestDistance": 1.09
+  },
+  {
+    "date": "2026-12-05",
+    "inspirationSource": "WebSearch (2026-12-05), category: random natural structure / physical phenomenon. Von Karman vortex street: the repeating wake behind a bluff body, where vortices shed alternately from each side and form two rows staggered by half a spacing (https://en.wikipedia.org/wiki/Vortex_street, search snippet only; Wikipedia blocked here; https://encyclopediaofmath.org:443/wiki/Von_Karman_vortex_shedding, snippet).",
+    "idea": "Three staggered rows of 3-arm spiral vortices, adjacent rows counter-rotating, drifting downstream and wrapping seamlessly; radius breathing on an integer-count travelling wave (zero-sum), luma-equal hue slots, per-vortex spin. Built and checked as a candidate.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Novelty gate failed after four composition rounds: (1) two-row thin spiral strokes measured 0.337 vs streamlines; (2) filled thick arms measured 0.467 vs auto-2026-10-01-nasa-science; (3) black-outlined swirls measured 0.436 vs auto-2026-10-01-nasa-science; (4) scattered positions and sizes (turbulent wake) measured 0.409 vs streamlines. All below the 0.60 gate. The periodic swirls-on-black composition kept colliding with line-on-black and full-bleed engines in the colour-blind descriptor. Engine file removed, not committed. The three-row lattice version passed validateEngine 16/16 on seeds 1-15 plus 12345 before the scatter change, and the CLI gate passed on 12345 (the scatter variant was not re-battery-tested). Popular-format check: no verified uncovered loop format found (generic satisfying-loop and trippy-visual guides only, covered by existing tunnel/hypnospiral/kaleidoscope families).",
+    "seedsVerified": "CLI default 12345 plus seeds 1-15 (validateEngine 16/16) on the pre-scatter three-row version; novelty measured on seeds 1 and 7, frames 200/600/1000",
+    "nearestNeighbour": "streamlines (final variant)",
+    "nearestDistance": 0.409
   }
 ]
