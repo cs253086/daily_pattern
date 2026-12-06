@@ -1901,5 +1901,33 @@
     "seedsVerified": "CLI default 12345 plus seeds 1-15 (validateEngine 16/16) on the pre-scatter three-row version; novelty measured on seeds 1 and 7, frames 200/600/1000",
     "nearestNeighbour": "streamlines (final variant)",
     "nearestDistance": 0.409
+  },
+  {
+    "date": "2026-12-06",
+    "inspirationSource": "WebSearch (2026-12-06), category: random Wikipedia article, resolved by open search since Wikipedia is blocked here. Recaman's sequence (Bernardo Recaman Santos): a(0)=0, a(n)=a(n-1)-n if positive and unvisited, else a(n-1)+n; drawn as alternating semicircular arcs. Sources (search snippets): https://scipython.com/blog/recamans-sequence/ , https://www.johndcook.com/blog/2025/05/05/recamans-sequence/ , https://en.wikipedia.org/wiki/Recam%C3%A1n%27s_sequence (blocked here). Popular-format check the same day: a search returned no verified ranking of uncovered loop formats (only generic satisfying-loop listings), so none was used.",
+    "idea": "Self-avoiding integer walk drawn as elliptical arcs in five full-width rows, each row an independent walk with step multiplier k in {1,2,3}. Arc heights are capped to the row and breathe on an integer-count travelling wave over the arc index (zero-sum by discrete-Fourier orthogonality). Clear-and-redraw, fixed palette hue per term index.",
+    "engineName": "recaman",
+    "outcome": "shipped",
+    "reason": "Passed visual look at seeds 7 and 12345 (frames at 25/50/75/95/105 percent of 43.5s cycle viewed; bold, full-frame, arcs visibly breathe between checkpoints). validate.js CLI ok on seed 12345 (projectedRise -5.5, compositionDrift 0.0265, unitMotionNonRigidFrac 1.0, fastMotion 38.5 vs floor 8.7, avgMsPerFrame 44). 16-seed battery (seeds 1-15 plus 12345) 16/16 PASS: avgSat 69.6-82.8, projectedRise -18.5 to +26.5 (vs 50), compositionDrift 0.0246-0.0334 (vs 0.015), unitMotionNonRigidFrac 1.0 on every seed, fastMotion 29.8-44.5 against floors 7.6-10.1. An earlier draft with a glow pass was cut for speed (avgMsPerFrame 98 against the 100 budget) before the gates were run. Novelty gate: 0.655 vs auto-2026-10-24-nasa-science (next auto-2026-10-01-nasa-science 0.725, fluidmarble 0.737), measured against all 122 entries in engines/manual/ with the pool fingerprinted fresh; clean pass above 0.60 but not a wide margin.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "auto-2026-10-24-nasa-science",
+    "nearestDistance": 0.655
   }
 ]

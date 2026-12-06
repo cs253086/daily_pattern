@@ -9574,6 +9574,55 @@ Daily creative-research routine. Category was "random natural structure". An ope
 
 `ENGINE_SUBJECTS`: `aeolianripple: 'Wind Ripple Crests'` in `src/metadata.js`.
 
+## Recaman arc-row engine (`recaman.html`) — 2026-12-06
+
+Daily creative-research routine. Category was "random Wikipedia article",
+resolved by open search since Wikipedia is blocked here. The find is Recaman's
+sequence (Bernardo Recaman Santos): a(0)=0, a(n)=a(n-1)-n if that value is
+positive and unvisited, otherwise a(n-1)+n. Drawn as alternating semicircular
+arcs between consecutive terms, it records a self-avoiding integer walk.
+Sources (search snippets): https://scipython.com/blog/recamans-sequence/,
+https://www.johndcook.com/blog/2025/05/05/recamans-sequence/. A popular-format
+search the same day returned no verified ranking, so none was used.
+
+**What it is**: five full-width rows, each an independent Recaman-style walk
+with step multiplier k in {1,2,3} (a(n)=a(n-1) -/+ k*n), each term-to-term step
+drawn as an elliptical arc whose half-height is capped to the row, so the rows
+stay dense and full-frame. Clear-and-redraw each frame; colour is fixed per term
+index, so the motion never moves hue.
+
+**Motion**: each arc's height breathes on a travelling wave phased by its index
+within the row, with an integer count of 2-4 whole cycles across the row, so the
+summed height change is zero at every instant. Rates have a guaranteed minimum
+magnitude with random sign and are fixed for the hour; phases accumulate from t
+with no reset.
+
+**Iterations, found by rendering and by the gates**:
+1. The first draft drew a soft glow pass under each arc. The 2-pass stroke
+   count pushed avgMsPerFrame to 98 in the CLI run, against a 100 ms budget. The
+   glow was cut. The read is the same (bold core strokes on black), and speed
+   dropped to 44 ms.
+2. Rendered frames are full-frame and saturated. Arcs of large steps become
+   wide, short ellipses, which is the intended Recaman character.
+
+**Verified**: `node src/validate.js engines/manual/recaman.html` ok on seed
+12345 (projectedRise -5.5, compositionDrift 0.0265, unitMotionNonRigidFrac 1.0,
+fastMotion 38.5 vs floor 8.7, avgMsPerFrame 44, projectedHourRenderMin 64).
+The 16-seed battery (seeds 1-15 plus 12345) passes 16/16: avgSat 69.6-82.8 (vs
+22), projectedRise -18.5 to +26.5 (vs 50), compositionDrift 0.0246-0.0334 (vs
+0.015), unitMotionNonRigidFrac 1.0 on every seed, fastMotion 29.8-44.5 against
+floors 7.6-10.1, avgMsPerFrame 35-50. Frames were rendered and looked at at
+261/783/1096 frames on seed 7 and at the cycle fractions on seed 1.
+
+**Novelty gate**: measured against all 122 engines in `engines/manual/` (the
+whole pool fingerprinted fresh; the committed cache was not updated). Nearest
+neighbour is `auto-2026-10-24-nasa-science` at distance **0.655** (next
+`auto-2026-10-01-nasa-science` 0.725, `fluidmarble` 0.737). A pass above 0.60,
+though not a wide margin: the nearest neighbour is another full-frame lit
+composition of coloured curved strokes.
+
+`ENGINE_SUBJECTS`: `recaman: 'Recaman Arc Rows'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

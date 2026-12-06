@@ -114,6 +114,7 @@ const ENGINE_SUBJECTS = {
   hitomezashi: 'Hitomezashi Stitch Field',
   pinwheel: 'Pinwheel Triangle Squares',
   aeolianripple: 'Wind Ripple Crests',
+  recaman: 'Recaman Arc Rows',
   hopffibers: 'Linked Hopf Tori',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',
