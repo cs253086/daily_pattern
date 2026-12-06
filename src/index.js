@@ -548,6 +548,14 @@ async function chooseEngine(cli, imageInfo) {
     return curatedOr(process.env.GEMINI_API_KEY ? null : 'no GEMINI_API_KEY', seed);
   }
 
+  // 2026-12-06: with no photo, Gemini had only the generic "invent a concept"
+  // prompt, and three such days in a row produced near-identical grid designs
+  // that were then promoted into the pool. Use the curated rotation instead,
+  // which has archetype-aware variety. NO_PHOTO_GEMINI=1 restores the old path.
+  if (!imageInfo && process.env.NO_PHOTO_GEMINI !== '1') {
+    return curatedOr('no photo today -- curated rotation instead of a generic Gemini design', seed);
+  }
+
   const validateOpts = { seed: Number(String(seed).replace(/\D/g, '')) || 1 };
   const genOpts = { seed, imageInfo };
 
