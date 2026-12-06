@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Luminous Orbital Hex Lattice">
+<title>Luminous Orbital Hex Lattice Screensaver</title>
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="artCanvas"></canvas>
+<script>
+// --- URL Parameters ---
+const urlParams = new URLSearchParams(window.location.search);
+const seed = parseInt(urlParams.get('seed') || '20261206', 10);
+const width = parseInt(urlParams.get('width') || '1920', 10);
+const height = parseInt(urlParams.get('height') || '1080', 10);
+const fps = parseInt(urlParams.get('fps') || '24', 10);
+const duration = parseFloat(urlParams.get('duration') || '3600');
+const speed = parseFloat(urlParams.get('speed') || '1.0');
+const density = parseFloat(urlParams.get('density') || '1.0');
+const cycleSec = parseFloat(urlParams.get('cycleSec') || '60.0');
+
+// --- Seeded PRNG (Mulberry32) ---
+let prngState = seed;
+function mulberry32() {
+  prngState |= 0;
+  prngState = (prngState + 0x6D2B79F5) | 0;
+  let t = Math.imul(prngState ^ (prngState >>> 15), 1 | prngState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function rand(min, max) {
+  return min + mulberry32() * (max - min);
+}
+
+function randInt(min, max) {
+  return Math.floor(rand(min, max + 1));
+}
+
+// --- Canvas & Context Setup ---
+const canvas = document.getElementById('artCanvas');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
+
+// --- Color & Palette Generation ---
+// Generate vivid hues spread across color wheel
+let baseHue = rand(0, 360);
+let palette = [];
+for (let i = 0; i < 5; i++) {
+  let h = (baseHue + i * 72 + rand(-10, 10)) % 360;
+  palette.push(h);
+}
+
+function getHslString(hueIndex, lightness, alpha) {
+  let h = palette[hueIndex % palette.length];
+  // Saturation 85-100%, Lightness 45-60% (vivid, glamorous)
+  return `hsla(${h}, 95%, ${lightness}%, ${alpha})`;
+}
+
+// --- Precompute Structure for Performance & Evolving Composition ---
+// We create a rich lattice of rotating hexagonal rings and orbital nodes
+const numNodes = 72;
+const nodes = [];
+
+for (let i = 0; i < numNodes; i++) {
+  // Distribute in concentric layers & spiral arms
+  let layer = Math.floor(i / 18);
+  let angleBase = (i % 18) * (Math.PI * 2 / 18) + layer * 0.3;
+  let radiusBase = 120 + layer * 160 + rand(-30, 30);
+  
+  nodes.push({
+    id: i,
+    layer: layer,
+    baseAngle: angleBase,
+    baseRadius: radiusBase,
+    // Dynamic per-unit motion rates (guaranteed non-zero magnitude)
+    orbitSpeed: (rand(0.4, 1.2) * (randInt(0, 1) === 0 ? 1 : -1)),
+    spinSpeed: rand(0.8, 2.0) * (randInt(0, 1) === 0 ? 1 : -1),
+    pulseFreq: rand(1.5, 3.5),
+    pulsePhase: rand(0, Math.PI * 2),
+    colorIndex: i % palette.length,
+    size: rand(25, 55),
+    // Evolution targets for constant-count morphing over the hour
+    targetRadiusOffset: rand(-50, 50),
+    morphSpeed: rand(0.2, 0.6)
+  });
+}
+
+// --- Required Engine Variables ---
+window.currentFrame = 0;
+window.TOTAL_FRAMES = Math.round(duration * fps);
+
+// --- Render Loop Frame Function ---
+function renderFrame(timeSec) {
+  // Clear canvas completely to black every frame (mandatory hard reset / clean slate)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+
+  // Global slow drift of the entire composition for extra cinematic feel
+  let globalRot = Math.sin(timeSec * 0.1 * speed) * 0.2;
+  ctx.rotate(globalRot);
+
+  // Draw background connecting web / lattice threads first (deep layer)
+  ctx.lineWidth = 2.0;
+  for (let i = 0; i < nodes.length; i++) {
+    let n1 = nodes[i];
+    let nextIdx = (i + 1) % nodes.length;
+    let n2 = nodes[nextIdx];
+
+    // Compute animated positions
+    let t = timeSec * speed;
+    let r1 = n1.baseRadius + Math.sin(t * n1.morphSpeed + n1.pulsePhase) * n1.targetRadiusOffset;
+    let a1 = n1.baseAngle + t * n1.orbitSpeed * 0.2;
+    let x1 = Math.cos(a1) * r1;
+    let y1 = Math.sin(a1) * r1;
+
+    let r2 = n2.baseRadius + Math.sin(t * n2.morphSpeed + n2.pulsePhase) * n2.targetRadiusOffset;
+    let a2 = n2.baseAngle + t * n2.orbitSpeed * 0.2;
+    let x2 = Math.cos(a2) * r2;
+    let y2 = Math.sin(a2) * r2;
+
+    // Connect nodes in same layer with luminous threads
+    if (n1.layer === n2.layer) {
+      // Glow underlay stroke
+      ctx.strokeStyle = getHslString(n1.colorIndex, 55, 0.2);
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Sharp core stroke
+      ctx.strokeStyle = getHslString(n1.colorIndex, 60, 0.7);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+  }
+
+  // Draw primary geometric units (Hexagons and orbiting satellite rings)
+  for (let i = 0; i < nodes.length; i++) {
+    let n = nodes[i];
+    let t = timeSec * speed;
+
+    // Travelling wave across units + orbital motion
+    let currentRadius = n.baseRadius + Math.sin(t * n.morphSpeed + n.pulsePhase) * n.targetRadiusOffset;
+    let currentAngle = n.baseAngle + t * n.orbitSpeed * 0.2;
+    
+    let cx = Math.cos(currentAngle) * currentRadius;
+    let cy = Math.sin(currentAngle) * currentRadius;
+
+    let unitRot = t * n.spinSpeed;
+    let pulseScale = 1.0 + Math.sin(t * n.pulseFreq + n.pulsePhase) * 0.25;
+    let currentSize = n.size * pulseScale;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(unitRot);
+    ctx.scale(pulseScale, pulseScale);
+
+    // Draw Hexagon unit with mandatory glow (double draw: wide low-alpha underlay + bright core)
+    // 1. Glow underlay
+    ctx.strokeStyle = getHslString(n.colorIndex, 50, 0.25);
+    ctx.lineWidth = 7;
+    drawHexagonPath(ctx, 0, 0, currentSize);
+    ctx.stroke();
+
+    // 2. Bright core stroke
+    ctx.strokeStyle = getHslString(n.colorIndex, 65, 0.9);
+    ctx.lineWidth = 2.0;
+    drawHexagonPath(ctx, 0, 0, currentSize);
+    ctx.stroke();
+
+    // Inner orbiting secondary feature (counter-rotating triangle/diamond)
+    ctx.rotate(-unitRot * 2.0);
+    ctx.strokeStyle = getHslString((n.colorIndex + 2) % palette.length, 60, 0.8);
+    ctx.lineWidth = 1.5;
+    drawPolygonPath(ctx, 0, 0, currentSize * 0.45, 3);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Central glamorous core structure
+  let centerPulse = 1.0 + Math.sin(timeSec * 2.0 * speed) * 0.15;
+  ctx.save();
+  ctx.scale(centerPulse, centerPulse);
+  for (let c = 0; c < 3; c++) {
+    let rot = timeSec * speed * (c % 2 === 0 ? 0.3 : -0.3) + c * (Math.PI / 3);
+    ctx.save();
+    ctx.rotate(rot);
+    
+    // Outer glow ring
+    ctx.strokeStyle = getHslString(c, 55, 0.2);
+    ctx.lineWidth = 8;
+    drawPolygonPath(ctx, 0, 0, 90 + c * 30, 6);
+    ctx.stroke();
+
+    // Bright core ring
+    ctx.strokeStyle = getHslString(c, 65, 0.85);
+    ctx.lineWidth = 2.0;
+    drawPolygonPath(ctx, 0, 0, 90 + c * 30, 6);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// Helper to define hexagon path cleanly
+function drawHexagonPath(ctx, x, y, radius) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    let a = i * Math.PI / 3;
+    let hx = x + Math.cos(a) * radius;
+    let hy = y + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(hx, hy);
+    else ctx.lineTo(hx, hy);
+  }
+  ctx.closePath();
+}
+
+// Helper to define general N-gon path
+function drawPolygonPath(ctx, x, y, radius, sides) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    let a = i * (Math.PI * 2 / sides);
+    let px = x + Math.cos(a) * radius;
+    let py = y + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+// --- Required Engine API ---
+window.advanceFrame = function() {
+  let dt = 1 / fps;
+  let timeSec = window.currentFrame * dt;
+  renderFrame(timeSec);
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+window.READY = false;
+
+// Immediate startup initialization
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    // Perform initial test render to guarantee ready state
+    renderFrame(0);
+    window.READY = true;
+  } catch (err) {
+    console.error('Initialization failed:', err);
+  }
+});
+</script>
+</body>
+</html>
