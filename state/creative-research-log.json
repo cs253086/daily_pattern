@@ -1929,5 +1929,16 @@
     ],
     "nearestNeighbour": "auto-2026-10-24-nasa-science",
     "nearestDistance": 0.655
+  },
+  {
+    "date": "2026-12-07",
+    "inspirationSource": "WebSearch (2026-12-07), category: random Wikipedia article, resolved by open search since Wikipedia is blocked here. Thue-Morse sequence as a turtle curve (Ma & Holdener 2005, When Thue-Morse meets Koch; Zantema, Turtle graphics of morphic sequences; arXiv 2412.06183). Sources: https://personal.kenyon.edu/holdenerj/StudentResearch/WhenThueMorsemeetsKochJan222005.pdf , https://arxiv.org/html/2412.06183 , https://www.win.tue.nl/~hzantema/turtle.pdf",
+    "idea": "Thue-Morse turtle curve: the Thue-Morse sequence read as turn instructions, drawn as a morphic-sequence path. Judged too close to existing turtle/L-system path engines (dragonfold, hilbertweave) to clear the novelty gate with confidence, and the 60-degree variant is nearly linear, so the Koch-like read needs angle choices that are not verified here.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Popular-format check (WebSearch 2026-12-07, 'most popular satisfying pattern loop YouTube channels') returned no verified ranking or uncovered loop format (only small channel listings), so no popular-format engine was built. The random inspiration was a turtle-curve path, the same archetype as dragonfold.html and hilbertweave.html, and its Koch-like shape depends on angle assignments not verified offline. Not built: skipped rather than ship an uncertain engine, and a full render, 16-seed battery and 120-engine novelty fingerprint did not fit this session reliably.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
