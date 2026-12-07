@@ -199,10 +199,11 @@ function subjectCandidatesFor(engineName, engineIs3D, patternName) {
   const name = String(engineName || '').trim();
   const known = ENGINE_SUBJECTS[name];
   if (known) return [known];
-  const searchable = searchSubjectFor(patternName);
-  if (searchable) return [searchable];
-  const named = cleanPatternName(patternName);
-  if (named) return [named];
+  // Keyword subject first, then the engine's own cleaned name, then the
+  // generic pool. pickMoodAndSubject() skips whichever subject was used in
+  // recent titles, so a shared keyword ("Grid") can't repeat the title.
+  const named = [searchSubjectFor(patternName), cleanPatternName(patternName)].filter(Boolean);
+  if (named.length) return [...new Set(named), ...(engineIs3D ? GENERIC_SUBJECTS_3D : GENERIC_SUBJECTS_2D)];
   // 13 curated engines added 2026-09-10..25 shipped without an entry, so
   // e.g. the 2026-09-27 Doyle spiral video was titled "Generative Geometry".
   // Only Gemini's auto-* engines are expected to land here; say so loudly
@@ -308,11 +309,27 @@ function writeRecentTitles(recent) {
 // Picks the (mood, subject) pair. Every pair from the candidate subjects is
 // considered; the seed hash chooses among the pairs that are not in recent
 // memory, so a generic subject can't stay stuck behind one mood cycle.
+// 2026-12-06: a subject must also not repeat across recent titles. Mood-only
+// freshness let three Gemini "grid" designs in a row ship as "Geometric Grid
+// Pattern" with different moods (Meditative / Hypnotic / Calming). Subject
+// freshness is tried first; a pair whose subject was used in the last
+// SUBJECT_MEMORY titles is only chosen when no other subject is available.
+const SUBJECT_MEMORY = 12;
 function pickMoodAndSubject(subjects, seedHash, recent) {
   const pairs = [];
   for (const subject of subjects) for (const mood of MOODS) pairs.push({ mood, subject });
-  const fresh = pairs.filter((p) => !recent.includes(`${p.mood} ${p.subject}`));
-  const from = fresh.length > 0 ? fresh : pairs;
+  const recentWindow = recent.slice(0, SUBJECT_MEMORY);
+  const subjectUsed = (subject) => recentWindow.some((t) => t.endsWith(` ${subject}`));
+  // Specific subjects (what the engine draws) outrank the generic filler
+  // pool, so a generic title is only used when no specific subject is fresh.
+  const isGeneric = (s) => GENERIC_SUBJECTS_2D.includes(s) || GENERIC_SUBJECTS_3D.includes(s);
+  const freshSubject = pairs.filter((p) => !subjectUsed(p.subject));
+  const specificFresh = freshSubject.filter((p) => !isGeneric(p.subject));
+  const freshPair = pairs.filter((p) => !recent.includes(`${p.mood} ${p.subject}`));
+  const from = specificFresh.length > 0 ? specificFresh
+    : freshSubject.length > 0 ? freshSubject
+      : freshPair.length > 0 ? freshPair
+        : pairs;
   return pick(from, seedHash);
 }
 
