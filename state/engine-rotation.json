@@ -1,9 +1,8 @@
 {
   "last3D": "spaceframe",
   "last2D": "hilbertweave",
-  "lastMandala": "ziggurat",
+  "lastMandala": "arcrings",
   "recentCuratedDates": [
-    "20261016",
     "20261017",
     "20261018",
     "20261020",
@@ -12,7 +11,8 @@
     "20261023",
     "20261026",
     "20261027",
-    "20261207"
+    "20261207",
+    "20261208"
   ],
   "last3DArchetype": "spaceframe",
   "last2DArchetype": "hilbertweave",
@@ -48,5 +48,5 @@
     "herringbone": "herringbone",
     "hilbertweave": "hilbertweave"
   },
-  "updatedAt": "2026-12-07T22:40:53.517Z"
+  "updatedAt": "2026-12-08T21:15:28.658Z"
 }
