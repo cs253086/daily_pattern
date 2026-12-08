@@ -1940,5 +1940,16 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-08",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-08), category: obscure mathematical object / physical phenomenon. Logistic-map period-doubling cascade (Feigenbaum 1975; universal ratio delta = 4.6692): iterate x' = r x (1-x) and plot the long-run orbit against r, so branches fork and rejoin. Sources (search snippets only): https://videophysics.com/logistic-map , https://www.mysimulator.uk/articles/bifurcation/ , https://en.wikipedia.org/wiki/Feigenbaum_constants (blocked in this sandbox). Also searched Miura-ori rigid origami (single-DOF folding, https://royalsocietypublishing.org/doi/10.1098/rspa.2020.0020) and set it aside: its kinematic closed form could not be verified offline in this session.",
+    "idea": "Bifurcation panels: four independent windows on the logistic map's r-axis, each rank-selected per frame so lit area is constant, coloured by orbit level. Stateless and deterministic per frame.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built and rendered (bifurcation.html, seed 12345, frame 600, three iterations). Windows in the chaotic band (r about 3.5-3.93) read as horizontal rainbow bars with black cut-outs, not a legible fork, and are close in look to strangeattractor.html's density-histogram. Windows in the periodic fork region (r about 3.2-3.56) are sparse thin lines on mostly black, failing the 'full and flourishing' rule in CLAUDE.md. The fork structure is intrinsically sparse, so fixing it would need a different composition rather than a parameter change. Not shipped; the file was kept out of the repo. Popular-format check (WebSearch 2026-12-08) found only the already-covered hypnotic spiral/tunnel formats, so no popular-format engine was built. Miura-ori origami was not built: no offline-verified kinematics.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
