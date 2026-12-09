@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sierpinski Carpet Breath — headless engine</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Curated GEOMETRIC engine, inspired by a random web find (today's
+// creative-research routine, category "random Wikipedia article", resolved by
+// open search since Wikipedia is blocked here): the SIERPINSKI CARPET. Source
+// (search snippets only): https://en.wikipedia.org/wiki/Sierpi%C5%84ski_carpet
+// and https://fractal.garden/sierpinski-carpet. The construction rule: divide
+// a square into a 3x3 grid, remove the centre square, and repeat on each of the
+// eight that remain. Its dimension is log 8 / log 3, about 1.893.
+//
+// A genuinely different construction PRINCIPLE from the rest of the pool: the
+// lit set is defined by a BASE-3 DIGIT RULE on the cell index (a cell is removed
+// when, at any level, both its row and column digits equal 1). No other engine
+// draws a multi-scale digit-removal set. The grid archetype engines (grid,
+// brickbond, hitomezashi) use uniform periodic partitions, and the carpet's
+// holes are at two nested scales.
+//
+// BRIGHTNESS / COVERAGE: the set of lit leaves is fixed for the whole video. Each
+// leaf's inset breathes on a travelling wave with an integer number of whole
+// cycles across the leaf index, so the summed inset change is zero at every
+// instant, and the summed squared inset (sin^2 over whole cycles) is constant.
+// Total lit area is therefore exactly constant by construction.
+//
+// MOTION (unit-level): every leaf changes its own gutter at its own phase, so
+// neighbouring leaves are never in the same phase. No whole-field rotation is
+// used. The travelling wave rate has a guaranteed minimum magnitude with random
+// sign and is reassigned, not reset, at each cycleSec boundary.
+//
+// Headless contract (see src/render.js):
+//   URL params : seed, palette, colors, width, height, fps, duration, speed, density, cycleSec
+//   window     : READY, TOTAL_FRAMES, currentFrame, advanceFrame(), advanceFrames(n)
+// Deterministic Mulberry32, no rAF.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const intP = (k, d) => { const v = parseInt(params.get(k), 10); return Number.isFinite(v) ? v : d; };
+  const fltP = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };
+
+  const W = intP('width', 1920);
+  const H = intP('height', 1080);
+  const FPS = Math.max(1, intP('fps', 24));
+  const DURATION = Math.max(1, fltP('duration', 3600));
+  const SEED = intP('seed', 1);
+  const SPEED = fltP('speed', 1);
+  const CYCLE_SEC = fltP('cycleSec', 43.5);
+  const dt = 1 / FPS;
+  const TWO_PI = Math.PI * 2;
+
+  const canvas = document.getElementById('c');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  let rsx = (SEED >>> 0) || 1;
+  function rng() {
+    rsx |= 0; rsx = (rsx + 0x6D2B79F5) | 0;
+    let t = Math.imul(rsx ^ (rsx >>> 15), 1 | rsx);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // Burn 4 draws first: Mulberry32's first outputs for small consecutive seeds
+  // are correlated (pendulumwave.html / spinbounce.html fix).
+  for (let i = 0; i < 4; i++) rng();
+  const rand = (a, b) => a + rng() * (b - a);
+  const sgn = () => (rng() < 0.5 ? -1 : 1);
+  const randInt = (a, b) => a + Math.floor(rng() * (b - a + 1));
+
+  const paletteNames = ['aurora', 'ember', 'ocean', 'neon', 'sunset', 'ice', 'gold'];
+  // Hue sets per palette, chosen so vivid colours share a similar natural luma.
+  const palettes = {
+    aurora: [[140, 90], [190, 88], [230, 82], [280, 78], [320, 70]],
+    ember:  [[10, 95], [345, 90], [320, 82], [355, 95], [300, 80]],
+    ocean:  [[185, 92], [205, 90], [225, 85], [250, 75], [270, 68]],
+    neon:   [[0, 95], [165, 88], [144, 88], [216, 92], [288, 94]],
+    sunset: [[10, 95], [330, 88], [280, 75], [355, 90], [190, 70]],
+    ice:    [[185, 88], [205, 84], [225, 80], [250, 76], [270, 72]],
+    gold:   [[20, 92], [350, 85], [300, 80], [160, 85], [240, 85]],
+  };
+  function parseColors() {
+    const raw = params.get('colors');
+    if (!raw) return null;
+    const out = raw.split(';').map((t) => t.split(',').map(Number)).filter((a) => a.length === 3 && a.every(Number.isFinite));
+    return out.length >= 2 ? out.map((c) => [c[0], c[1]]) : null;
+  }
+  function resolvePalette() {
+    const raw = params.get('palette');
+    if (raw && palettes[raw]) return raw;
+    if (raw !== null && raw !== '') { const i = parseInt(raw, 10); if (Number.isFinite(i)) return paletteNames[((i % 7) + 7) % 7]; }
+    return paletteNames[SEED % paletteNames.length];
+  }
+  const HUES = parseColors() || palettes[resolvePalette()];
+
+  // ---- Carpet geometry ----
+  const LEVELS = 2;                 // 3^2 = 9 cells per side
+  const G = Math.pow(3, LEVELS);
+  const cw = W / G, ch = H / G;
+  const cmin = Math.min(cw, ch);
+
+  // A cell is removed when, at any level, both its row digit and its column
+  // digit equal 1 (base-3 carpet rule).
+  function isLit(r, c) {
+    let rr = r, cc = c;
+    for (let k = 0; k < LEVELS; k++) {
+      if (rr % 3 === 1 && cc % 3 === 1) return false;
+      rr = Math.floor(rr / 3); cc = Math.floor(cc / 3);
+    }
+    return true;
+  }
+
+  // Leaves in row-major order; colour by top-level block and second-level block.
+  const leaves = [];
+  for (let r = 0; r < G; r++) {
+    for (let c = 0; c < G; c++) {
+      if (!isLit(r, c)) continue;
+      const top = Math.floor(r / (G / 3)) * 3 + Math.floor(c / (G / 3)); // 0..8
+      const mid = (Math.floor(r / (G / 9)) % 3) * 3 + (Math.floor(c / (G / 9)) % 3); // 0..8
+      leaves.push({ x: c * cw, y: r * ch, slot: (top + mid) % HUES.length, mid });
+    }
+  }
+  const N = leaves.length;
+
+  const SLOTS = HUES.map(([h, s]) => ({ h, s }));
+  // Lightness steps by the second-level block so nested scales read as bands.
+  const LIGHT_BY_MID = [58, 66, 52, 62, 70, 55, 64, 50, 68];
+
+  // Motion parameters. Integer wave count keeps the summed inset change zero.
+  const WAVE_K = randInt(2, 3);
+  const INSET_BASE = 0.10;            // fraction of cmin
+  const INSET_AMP = 0.10;             // fraction of cmin (inset stays in [0, 0.2])
+  const phase0 = rng() * TWO_PI;
+
+  let wt = 0;                                          // accumulated wave phase
+  let rate = sgn() * rand(0.7, 1.3) * SPEED;          // rad/s
+  const cycleFrames = Math.max(1, Math.round(CYCLE_SEC * FPS));
+  let cycleFrame = 0;
+
+  window.READY = false;
+  window.TOTAL_FRAMES = Math.max(1, Math.round(DURATION * FPS));
+  window.currentFrame = 0;
+
+  function renderFrame() {
+    cycleFrame++;
+    wt += rate * dt;
+    if (cycleFrame >= cycleFrames) {
+      cycleFrame = 0;
+      rate = sgn() * rand(0.7, 1.3) * SPEED;          // rate only, phases continue
+    }
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    for (let p = 0; p < N; p++) {
+      const L = leaves[p];
+      const sl = SLOTS[L.slot];
+      const s = Math.sin(TWO_PI * WAVE_K * (p / N) + phase0 - wt);
+      const inset = cmin * (INSET_BASE + INSET_AMP * s);
+      ctx.fillStyle = `hsl(${sl.h}, ${sl.s}%, ${LIGHT_BY_MID[L.mid]}%)`;
+      ctx.fillRect(L.x + inset, L.y + inset, cw - 2 * inset, ch - 2 * inset);
+    }
+    window.currentFrame++;
+  }
+
+  window.advanceFrame = function () { renderFrame(); };
+  window.advanceFrames = function (n) { for (let i = 0; i < n; i++) renderFrame(); };
+  window.READY = true;
+})();
+</script>
+</body>
+</html>

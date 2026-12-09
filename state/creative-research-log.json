@@ -1951,5 +1951,19 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-09",
+    "inspirationSource": "Random Wikipedia article, resolved by open search since Wikipedia is blocked here: the Sierpinski carpet (divide a square into a 3x3 grid, remove the centre, repeat on the eight remaining squares; dimension log 8/log 3). Sources (search snippets): https://en.wikipedia.org/wiki/Sierpi%C5%84ski_carpet, https://fractal.garden/sierpinski-carpet",
+    "idea": "Lit set defined by a base-3 digit rule on a 9x9 leaf grid (a leaf is removed when at some level both digits equal 1). Each lit leaf's gutter breathes on a zero-sum travelling wave, so total lit area is exact.",
+    "engineName": "sierpinskicarpet",
+    "outcome": "shipped",
+    "reason": "Passes validate.js on seed 12345, 15/15 seed battery, and novelty 1.056 vs brickbond (clear of 0.60). Iterated once on resolution (27x27 read busy) and once on gutter amplitude (5/16 frozen-composition failures fixed).",
+    "seedsVerified": [
+      "1-15",
+      "12345"
+    ],
+    "nearestNeighbour": "brickbond",
+    "nearestDistance": 1.056
   }
 ]
