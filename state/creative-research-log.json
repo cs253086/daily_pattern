@@ -1965,5 +1965,16 @@
     ],
     "nearestNeighbour": "brickbond",
     "nearestDistance": 1.056
+  },
+  {
+    "date": "2026-12-10",
+    "inspirationSource": "WebSearch (2026-12-10), category: traditional textile/tiling/ornament tradition from a randomly chosen culture. Ndebele house painting (South Africa): bold, strictly symmetric geometric motifs, drawn with black outlines and filled with colour, repeated across a wall with slight variation; related to Sesotho litema square-cell symmetry. Sources: https://en.wikipedia.org/wiki/Ndebele_house_painting (search snippet; Wikipedia blocked here), https://www.news24.com/ndebele-art-teaches-maths-20090528",
+    "idea": "A square-cell motif with multi-stage mirror symmetry, repeated over a grid with small variation between cells.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped before building. The construction (one motif per square cell, mirror-symmetric, repeated over a grid) is the most crowded archetype in the pool: grid, tessellation, brickbond, herringbone, hitomezashi and sierpinskicarpet all render cells on a regular lattice. A colour-blind composition descriptor would very likely place it within the 0.60 novelty margin of one of them, and a structural redesign to escape that would no longer be the litema idea. No engine was written, so no verification was run. Popular-format check not run today; the one engine slot went to this random-inspiration attempt.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
