@@ -1,9 +1,8 @@
 {
   "last3D": "spiralterrace",
-  "last2D": "hilbertweave",
+  "last2D": "hitomezashi",
   "lastMandala": "arcrings",
   "recentCuratedDates": [
-    "20261018",
     "20261020",
     "20261021",
     "20261022",
@@ -12,10 +11,11 @@
     "20261027",
     "20261207",
     "20261208",
-    "20261209"
+    "20261209",
+    "20261211"
   ],
   "last3DArchetype": "spiralterrace",
-  "last2DArchetype": "hilbertweave",
+  "last2DArchetype": "hitomezashi",
   "last3DByArchetype": {
     "geodome": "geodome",
     "hoppercrystal": "hoppercrystal",
@@ -47,7 +47,8 @@
     "geometric": "geometric",
     "grid": "grid",
     "herringbone": "herringbone",
-    "hilbertweave": "hilbertweave"
+    "hilbertweave": "hilbertweave",
+    "hitomezashi": "hitomezashi"
   },
-  "updatedAt": "2026-12-09T23:59:04.200Z"
+  "updatedAt": "2026-12-11T02:28:22.148Z"
 }
