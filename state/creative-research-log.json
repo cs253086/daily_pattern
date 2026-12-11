@@ -1976,5 +1976,16 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-11",
+    "inspirationSource": "WebSearch (2026-12-11), category: obscure mathematical object / physical phenomenon. Rayleigh-Benard convection: a fluid heated from below organises into convection rolls or hexagonal cells, with the pattern chosen by symmetry and the onset threshold. Sources (search snippets only): https://journals.aps.org/pra/abstract/10.1103/PhysRevA.45.8583 (hexagonal and roll patterns in temporally modulated Rayleigh-Benard convection), https://www.sciencedirect.com/science/article/abs/pii/0167278984901799 (symmetries and pattern selection in Rayleigh-Benard convection), https://courses.physics.ucsd.edu/2018/Winter/physics116_216/Convection-Recent%20Results-Bodenschatz_W17.pdf (recent developments, transcritical bifurcation to hexagons)",
+    "idea": "Hexagonal convection cells with alternating up/down flow, coloured by the sign of vertical velocity, with a roll-to-hexagon transition driven by a slow order parameter. Motion would come from the cell boundaries drifting as the pattern switches between rolls and hexagons.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped before building. The hexagonal-cell and travelling-wave construction is the archetype already held by rosenspikes.html (hex lattice of spikes), phasespikes.html (3-wave hex maxima) and tessellation.html (tiled hex-like cells). A colour-blind composition descriptor would very likely place it inside the 0.60 novelty margin of one of them, and escaping that by structural redesign would drop the convection idea. No engine was written, so no validator or novelty measurement was run. Popular-format check (WebSearch 2026-12-11) found no verified uncovered format: the sources were small channels and playlists with no view counts, and the families they show (tunnels, mandalas, hypnotic loops) are already covered by tunnel, hypnospiral, kaleidoscope and vegasphere. No popular-format engine was built.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
