@@ -9623,6 +9623,56 @@ composition of coloured curved strokes.
 
 `ENGINE_SUBJECTS`: `recaman: 'Recaman Arc Rows'` in `src/metadata.js`.
 
+## Sierpinski carpet engine (`sierpinskicarpet.html`) — 2026-12-09
+
+Daily creative-research routine. Category was "random Wikipedia article",
+resolved by open search since Wikipedia is blocked here. The find is the
+Sierpinski carpet: divide a square into a 3x3 grid, remove the centre square,
+and repeat on each of the eight that remain (dimension log 8 / log 3, about
+1.893). Sources (search snippets only): https://en.wikipedia.org/wiki/Sierpi%C5%84ski_carpet,
+https://fractal.garden/sierpinski-carpet. Popular-format check the same day
+found no verified uncovered loop format, so none was built.
+
+**What it is**: a 9 x 9 leaf grid (two levels of the base-3 rule). A cell is
+lit unless, at some level, both its row and column base-3 digits equal 1.
+Lit leaves are drawn as bold, inset rectangles in hues fixed by their top-level
+and second-level blocks, on black. The lit set is fixed for the whole video.
+The rule is a multi-scale digit-removal set, not a uniform partition, so it is
+not the same construction as the grid or brick engines.
+
+**Motion**: each lit leaf's gutter breathes on a travelling wave phased by its
+row-major index, with an integer 2-3 cycles across the leaves, so the summed
+inset change and the summed squared inset are both constant at every instant.
+Total lit area is therefore exact by construction. Rates have a guaranteed
+minimum magnitude with random sign and are reassigned, not reset, at cycleSec.
+
+**Bugs and iterations, found by the gates and by looking**:
+1. The first draft used three levels (27 x 27 leaves), which read as a busy
+   mosaic of tiny tiles rather than bold shapes. Dropped to two levels.
+2. The first inset amplitude (base 0.07, amplitude 0.06) left
+   compositionDrift frozen on 5 of 16 seeds (0.0084-0.0144 against the 0.015
+   floor): a gutter change too subtle for the rotation-invariant descriptor.
+   Raising the base and amplitude to 0.10 (inset stays in [0, 0.2] of a cell)
+   cleared every seed with real margin.
+
+**Verified**: `node src/validate.js engines/manual/sierpinskicarpet.html` ok on
+seed 12345 (avgSat 80.8, projectedRise -3.5, compositionDrift 0.0556,
+unitMotionNonRigidFrac 1.0, fastMotion 35.5 vs floor 7.95, avgMsPerFrame 2.6).
+The 15-seed battery (seeds 1-15 via validateEngine) passes 15/15: avgSat 72-89,
+projectedRise -32.5 to +23.5 (vs 50), compositionDrift 0.023-0.055 (vs 0.015),
+unitMotionNonRigidFrac 1.0 on every seed, fastMotion 20-40 against floors of
+about 7.5-8.9. Frames were rendered and looked at (seeds 1 and 7, 9x9 final):
+saturated blocks, visible nested holes, and visible gutter breathing.
+
+**Novelty gate**: all 123 files in `engines/manual/` fingerprinted fresh
+alongside the candidate (the committed cache was not updated). Nearest
+neighbour is `brickbond` at distance **1.056** (next `slidepuzzle` 1.159,
+`mondrian` 1.162). Pool median pair 1.325. A clean pass above the 0.60
+threshold. The close neighbours are other rectilinear block layouts, so the
+honest read is that it is a carpet with tiles, not a new mechanism.
+
+`ENGINE_SUBJECTS`: `sierpinskicarpet: 'Sierpinski Carpet Breath'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

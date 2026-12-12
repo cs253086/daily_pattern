@@ -1,21 +1,21 @@
 {
-  "last3D": "rosenspikes",
-  "last2D": "hilbertweave",
-  "lastMandala": "ziggurat",
+  "last3D": "spiralterrace",
+  "last2D": "hitomezashi",
+  "lastMandala": "geometric",
   "recentCuratedDates": [
-    "20261015",
-    "20261016",
-    "20261017",
-    "20261018",
-    "20261020",
     "20261021",
     "20261022",
     "20261023",
     "20261026",
-    "20261027"
+    "20261027",
+    "20261207",
+    "20261208",
+    "20261209",
+    "20261211",
+    "20261212"
   ],
-  "last3DArchetype": "rosenspikes",
-  "last2DArchetype": "hilbertweave",
+  "last3DArchetype": "spiralterrace",
+  "last2DArchetype": "hitomezashi",
   "last3DByArchetype": {
     "geodome": "geodome",
     "hoppercrystal": "hoppercrystal",
@@ -28,7 +28,8 @@
     "tensegritychain": "tensegritychain",
     "columnarbasalt": "columnarbasalt",
     "diagrid": "diagrid",
-    "radiolarian": "radiolarian"
+    "radiolarian": "radiolarian",
+    "spiralterrace": "spiralterrace"
   },
   "last2DByArchetype": {
     "arcrings": "arcrings",
@@ -46,7 +47,8 @@
     "geometric": "geometric",
     "grid": "grid",
     "herringbone": "herringbone",
-    "hilbertweave": "hilbertweave"
+    "hilbertweave": "hilbertweave",
+    "hitomezashi": "hitomezashi"
   },
-  "updatedAt": "2026-10-27T15:18:08.975Z"
+  "updatedAt": "2026-12-12T02:20:04.620Z"
 }

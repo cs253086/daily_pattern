@@ -1929,5 +1929,91 @@
     ],
     "nearestNeighbour": "auto-2026-10-24-nasa-science",
     "nearestDistance": 0.655
+  },
+  {
+    "date": "2026-12-07",
+    "inspirationSource": "WebSearch (2026-12-07), category: random Wikipedia article, resolved by open search since Wikipedia is blocked here. Thue-Morse sequence as a turtle curve (Ma & Holdener 2005, When Thue-Morse meets Koch; Zantema, Turtle graphics of morphic sequences; arXiv 2412.06183). Sources: https://personal.kenyon.edu/holdenerj/StudentResearch/WhenThueMorsemeetsKochJan222005.pdf , https://arxiv.org/html/2412.06183 , https://www.win.tue.nl/~hzantema/turtle.pdf",
+    "idea": "Thue-Morse turtle curve: the Thue-Morse sequence read as turn instructions, drawn as a morphic-sequence path. Judged too close to existing turtle/L-system path engines (dragonfold, hilbertweave) to clear the novelty gate with confidence, and the 60-degree variant is nearly linear, so the Koch-like read needs angle choices that are not verified here.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Popular-format check (WebSearch 2026-12-07, 'most popular satisfying pattern loop YouTube channels') returned no verified ranking or uncovered loop format (only small channel listings), so no popular-format engine was built. The random inspiration was a turtle-curve path, the same archetype as dragonfold.html and hilbertweave.html, and its Koch-like shape depends on angle assignments not verified offline. Not built: skipped rather than ship an uncertain engine, and a full render, 16-seed battery and 120-engine novelty fingerprint did not fit this session reliably.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-08",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-08), category: obscure mathematical object / physical phenomenon. Logistic-map period-doubling cascade (Feigenbaum 1975; universal ratio delta = 4.6692): iterate x' = r x (1-x) and plot the long-run orbit against r, so branches fork and rejoin. Sources (search snippets only): https://videophysics.com/logistic-map , https://www.mysimulator.uk/articles/bifurcation/ , https://en.wikipedia.org/wiki/Feigenbaum_constants (blocked in this sandbox). Also searched Miura-ori rigid origami (single-DOF folding, https://royalsocietypublishing.org/doi/10.1098/rspa.2020.0020) and set it aside: its kinematic closed form could not be verified offline in this session.",
+    "idea": "Bifurcation panels: four independent windows on the logistic map's r-axis, each rank-selected per frame so lit area is constant, coloured by orbit level. Stateless and deterministic per frame.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built and rendered (bifurcation.html, seed 12345, frame 600, three iterations). Windows in the chaotic band (r about 3.5-3.93) read as horizontal rainbow bars with black cut-outs, not a legible fork, and are close in look to strangeattractor.html's density-histogram. Windows in the periodic fork region (r about 3.2-3.56) are sparse thin lines on mostly black, failing the 'full and flourishing' rule in CLAUDE.md. The fork structure is intrinsically sparse, so fixing it would need a different composition rather than a parameter change. Not shipped; the file was kept out of the repo. Popular-format check (WebSearch 2026-12-08) found only the already-covered hypnotic spiral/tunnel formats, so no popular-format engine was built. Miura-ori origami was not built: no offline-verified kinematics.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-09",
+    "inspirationSource": "Random Wikipedia article, resolved by open search since Wikipedia is blocked here: the Sierpinski carpet (divide a square into a 3x3 grid, remove the centre, repeat on the eight remaining squares; dimension log 8/log 3). Sources (search snippets): https://en.wikipedia.org/wiki/Sierpi%C5%84ski_carpet, https://fractal.garden/sierpinski-carpet",
+    "idea": "Lit set defined by a base-3 digit rule on a 9x9 leaf grid (a leaf is removed when at some level both digits equal 1). Each lit leaf's gutter breathes on a zero-sum travelling wave, so total lit area is exact.",
+    "engineName": "sierpinskicarpet",
+    "outcome": "shipped",
+    "reason": "Passes validate.js on seed 12345, 15/15 seed battery, and novelty 1.056 vs brickbond (clear of 0.60). Iterated once on resolution (27x27 read busy) and once on gutter amplitude (5/16 frozen-composition failures fixed).",
+    "seedsVerified": [
+      "1-15",
+      "12345"
+    ],
+    "nearestNeighbour": "brickbond",
+    "nearestDistance": 1.056
+  },
+  {
+    "date": "2026-12-10",
+    "inspirationSource": "WebSearch (2026-12-10), category: traditional textile/tiling/ornament tradition from a randomly chosen culture. Ndebele house painting (South Africa): bold, strictly symmetric geometric motifs, drawn with black outlines and filled with colour, repeated across a wall with slight variation; related to Sesotho litema square-cell symmetry. Sources: https://en.wikipedia.org/wiki/Ndebele_house_painting (search snippet; Wikipedia blocked here), https://www.news24.com/ndebele-art-teaches-maths-20090528",
+    "idea": "A square-cell motif with multi-stage mirror symmetry, repeated over a grid with small variation between cells.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped before building. The construction (one motif per square cell, mirror-symmetric, repeated over a grid) is the most crowded archetype in the pool: grid, tessellation, brickbond, herringbone, hitomezashi and sierpinskicarpet all render cells on a regular lattice. A colour-blind composition descriptor would very likely place it within the 0.60 novelty margin of one of them, and a structural redesign to escape that would no longer be the litema idea. No engine was written, so no verification was run. Popular-format check not run today; the one engine slot went to this random-inspiration attempt.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-11",
+    "inspirationSource": "WebSearch (2026-12-11), category: obscure mathematical object / physical phenomenon. Rayleigh-Benard convection: a fluid heated from below organises into convection rolls or hexagonal cells, with the pattern chosen by symmetry and the onset threshold. Sources (search snippets only): https://journals.aps.org/pra/abstract/10.1103/PhysRevA.45.8583 (hexagonal and roll patterns in temporally modulated Rayleigh-Benard convection), https://www.sciencedirect.com/science/article/abs/pii/0167278984901799 (symmetries and pattern selection in Rayleigh-Benard convection), https://courses.physics.ucsd.edu/2018/Winter/physics116_216/Convection-Recent%20Results-Bodenschatz_W17.pdf (recent developments, transcritical bifurcation to hexagons)",
+    "idea": "Hexagonal convection cells with alternating up/down flow, coloured by the sign of vertical velocity, with a roll-to-hexagon transition driven by a slow order parameter. Motion would come from the cell boundaries drifting as the pattern switches between rolls and hexagons.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped before building. The hexagonal-cell and travelling-wave construction is the archetype already held by rosenspikes.html (hex lattice of spikes), phasespikes.html (3-wave hex maxima) and tessellation.html (tiled hex-like cells). A colour-blind composition descriptor would very likely place it inside the 0.60 novelty margin of one of them, and escaping that by structural redesign would drop the convection idea. No engine was written, so no validator or novelty measurement was run. Popular-format check (WebSearch 2026-12-11) found no verified uncovered format: the sources were small channels and playlists with no view counts, and the families they show (tunnels, mandalas, hypnotic loops) are already covered by tunnel, hypnospiral, kaleidoscope and vegasphere. No popular-format engine was built.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-12",
+    "inspirationSource": "Faraday standing waves (subharmonic square/diagonal pattern selection): arxiv.org/html/patt-sol/9911001, arxiv.org/html/nlin/0307056v1, arxiv.org/html/patt-sol/9702002v1 (WebSearch snippets)",
+    "idea": "A vertically vibrated fluid's subharmonic standing waves select a square lattice plus a diagonal mode whose sign flips with the forcing phase; rendered as six rank-quantised equal-area hue bands.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built as faraday.html (uncommitted, left out of the repo). validateEngine() passed all 16 seeds, but the novelty gate failed: nearest neighbour seigaiha.html at 0.4425 (next taniko.html 0.5106, apollonian.html 0.6525), below the 0.60 minimum. Visual read was closer to rainbow cell lattices than to a Faraday image.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "seigaiha.html",
+    "nearestDistance": 0.4425
   }
 ]
