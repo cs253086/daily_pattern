@@ -9677,3 +9677,12 @@ await b.close();
 Then use `node src/validate.js engines/manual/<name>.html` for the quality
 gate (visual + speed), and view the PNG to actually judge vividness/clarity
 before committing — the gate alone doesn't catch "dim" or "washed out."
+
+## No-photo days build a new Gemini engine (2026-12-12)
+
+Owner requirement: every day should publish a newly generated engine. When no
+image source returns a photo, `chooseEngine()` in `src/index.js` now still calls
+Gemini, using the generic no-photo theme from `imageThemeHint(null)`. The
+2026-12-06 change that sent those days to the curated pool is reversed. Set
+`NO_PHOTO_CURATED=1` to restore the curated fallback. Titles still avoid repeats
+via `state/title-rotation.json`.
