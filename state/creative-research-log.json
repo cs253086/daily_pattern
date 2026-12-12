@@ -1987,5 +1987,33 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-12",
+    "inspirationSource": "Faraday standing waves (subharmonic square/diagonal pattern selection): arxiv.org/html/patt-sol/9911001, arxiv.org/html/nlin/0307056v1, arxiv.org/html/patt-sol/9702002v1 (WebSearch snippets)",
+    "idea": "A vertically vibrated fluid's subharmonic standing waves select a square lattice plus a diagonal mode whose sign flips with the forcing phase; rendered as six rank-quantised equal-area hue bands.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built as faraday.html (uncommitted, left out of the repo). validateEngine() passed all 16 seeds, but the novelty gate failed: nearest neighbour seigaiha.html at 0.4425 (next taniko.html 0.5106, apollonian.html 0.6525), below the 0.60 minimum. Visual read was closer to rainbow cell lattices than to a Faraday image.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "seigaiha.html",
+    "nearestDistance": 0.4425
   }
 ]
