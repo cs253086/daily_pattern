@@ -2015,5 +2015,33 @@
     ],
     "nearestNeighbour": "seigaiha.html",
     "nearestDistance": 0.4425
+  },
+  {
+    "date": "2026-12-13",
+    "inspirationSource": "Random Wikipedia article, resolved by open search since Wikipedia is blocked here: the Pythagoras tree (Albert E. Bosman, 1942). Sources (search snippets): https://en.wikipedia.org/wiki/Pythagoras_tree_(fractal), https://arxiv.org/html/2411.08024v1",
+    "idea": "A single centred tree of squares: each square splits into two along a right triangle with per-square split angle, so child areas always sum to the parent area. Luma-equalised depth palette, split angles swaying per node.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built as engines/manual/pythagorastree.html (not committed). Quality gates passed: CLI seed 12345 ok; validateEngine 16/16 on seeds 1-15 plus 12345. Novelty gate failed: nearest neighbour auto-2026-10-01-nasa-science.html at 0.4749 (next wireframe.html 0.4815, auto-2026-10-24-nasa-science.html 0.5170), below the 0.60 minimum. Popular-format check (WebSearch 2026-12-13) found no verified uncovered format; no popular-format engine was built.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "auto-2026-10-01-nasa-science.html",
+    "nearestDistance": 0.4749
   }
 ]
