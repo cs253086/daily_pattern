@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Harmonic Torus Knot Matrix">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+<script>
+// --- URL Params & Defaults ---
+const urlParams = new URLSearchParams(window.location.search);
+const seed = parseInt(urlParams.get('seed') || '20261213', 10);
+const width = parseInt(urlParams.get('width') || '1920', 10);
+const height = parseInt(urlParams.get('height') || '1080', 10);
+const fps = parseInt(urlParams.get('fps') || '24', 10);
+const duration = parseFloat(urlParams.get('duration') || '3600');
+const speed = parseFloat(urlParams.get('speed') || '1');
+const density = parseFloat(urlParams.get('density') || '1');
+
+window.TOTAL_FRAMES = Math.round(duration * fps);
+window.currentFrame = 0;
+window.READY = false;
+
+// --- Mulberry32 PRNG ---
+function createMulberry32(initialSeed) {
+  let s = initialSeed | 0;
+  return function() {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = createMulberry32(seed);
+
+// --- Matrix 4x4 Helpers ---
+const mat4 = {
+  create() {
+    return new Float32Array([
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1
+    ]);
+  },
+  identity(out) {
+    out[0] = 1; out[1] = 0; out[2] = 0; out[3] = 0;
+    out[4] = 0; out[5] = 1; out[6] = 0; out[7] = 0;
+    out[8] = 0; out[9] = 0; out[10] = 1; out[11] = 0;
+    out[12] = 0; out[13] = 0; out[14] = 0; out[15] = 1;
+    return out;
+  },
+  perspective(out, fovy, aspect, near, far) {
+    let f = 1.0 / Math.tan(fovy / 2);
+    let nf = 1 / (near - far);
+    out[0] = f / aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+    out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+    out[8] = 0; out[9] = 0; out[10] = (far + near) * nf; out[11] = -1;
+    out[12] = 0; out[13] = 0; out[14] = (2 * far * near) * nf; out[15] = 0;
+    return out;
+  },
+  lookAt(out, eye, center, up) {
+    let eyex = eye[0], eyey = eye[1], eyez = eye[2];
+    let upx = up[0], upy = up[1], upz = up[2];
+    let centerx = centery = centerz = 0;
+    let z0 = eyex - center[0], z1 = eyey - center[1], z2 = eyez - center[2];
+    let len = Math.hypot(z0, z1, z2);
+    if (len > 0) { len = 1 / len; z0 *= len; z1 *= len; z2 *= len; }
+    let x0 = upy * z2 - upz * z1, x1 = upz * z0 - upx * z2, x2 = upx * z1 - upy * z0;
+    len = Math.hypot(x0, x1, x2);
+    if (len > 0) { len = 1 / len; x0 *= len; x1 *= len; x2 *= len; }
+    let y0 = z1 * x2 - z2 * x1, y1 = z2 * x0 - z0 * x2, y2 = z0 * x1 - z1 * x0;
+    len = Math.hypot(y0, y1, y2);
+    if (len > 0) { len = 1 / len; y0 *= len; y1 *= len; y2 *= len; }
+    out[0] = x0; out[1] = y0; out[2] = z0; out[3] = 0;
+    out[4] = x1; out[5] = y1; out[6] = z1; out[7] = 0;
+    out[8] = x2; out[9] = y2; out[10] = z2; out[11] = 0;
+    out[12] = -(x0 * eyex + x1 * eyey + x2 * eyez);
+    out[13] = -(y0 * eyex + y1 * eyey + y2 * eyez);
+    out[14] = -(z0 * eyex + z1 * eyey + z2 * eyez);
+    out[15] = 1;
+    return out;
+  },
+  multiply(out, a, b) {
+    let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+    let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+    let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+    let a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+    let b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
+    out[0] = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+    out[1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+    out[2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+    out[3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+    b0 = b[4]; b1 = b[5]; b2 = b[6]; b3 = b[7];
+    out[4] = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+    out[5] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+    out[6] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+    out[7] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+    b0 = b[8]; b1 = b[9]; b2 = b[10]; b3 = b[11];
+    out[8] = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+    out[9] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+    out[10] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+    out[11] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+    b0 = b[12]; b1 = b[13]; b2 = b[14]; b3 = b[15];
+    out[12] = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+    out[13] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+    out[14] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+    out[15] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+    return out;
+  },
+  rotateX(out, a, rad) {
+    let s = Math.sin(rad), c = Math.cos(rad);
+    let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+    let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+    out[4] = a10 * c + a20 * s;
+    out[5] = a11 * c + a21 * s;
+    out[6] = a12 * c + a22 * s;
+    out[7] = a13 * c + a23 * s;
+    out[8] = a20 * c - a10 * s;
+    out[9] = a21 * c - a11 * s;
+    out[10] = a22 * c - a12 * s;
+    out[11] = a23 * c - a13 * s;
+    return out;
+  },
+  rotateY(out, a, rad) {
+    let s = Math.sin(rad), c = Math.cos(rad);
+    let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+    let a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+    out[0] = a00 * c - a20 * s;
+    out[1] = a01 * c - a21 * s;
+    out[2] = a02 * c - a22 * s;
+    out[3] = a03 * c - a23 * s;
+    out[8] = a00 * s + a20 * c;
+    out[9] = a01 * s + a21 * c;
+    out[10] = a02 * s + a22 * c;
+    out[11] = a03 * s + a23 * c;
+    return out;
+  },
+  rotateZ(out, a, rad) {
+    let s = Math.sin(rad), c = Math.cos(rad);
+    let a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+    let a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+    out[0] = a00 * c + a10 * s;
+    out[1] = a01 * c + a11 * s;
+    out[2] = a02 * c + a12 * s;
+    out[3] = a03 * c + a13 * s;
+    out[4] = a10 * c - a00 * s;
+    out[5] = a11 * c - a01 * s;
+    out[6] = a12 * c - a02 * s;
+    out[7] = a13 * c - a03 * s;
+    return out;
+  }
+};
+
+// --- Shaders ---
+const vsSource = `
+  attribute vec3 aPosition;
+  attribute vec3 aNormal;
+  attribute vec3 aColor;
+  uniform mat4 uModelViewMatrix;
+  uniform mat4 uProjectionMatrix;
+  varying vec3 vNormal;
+  varying vec3 vColor;
+  varying vec3 vPosition;
+  void main() {
+    vec4 pos = uModelViewMatrix * vec4(aPosition, 1.0);
+    gl_Position = uProjectionMatrix * pos;
+    vPosition = pos.xyz;
+    vNormal = mat3(uModelViewMatrix) * aNormal;
+    vColor = aColor;
+  }
+`;
+
+const fsSource = `
+  precision mediump float;
+  varying vec3 vNormal;
+  varying vec3 vColor;
+  varying vec3 vPosition;
+  void main() {
+    vec3 norm = normalize(vNormal);
+    vec3 lightDir = normalize(vec3(1.0, 2.0, 3.0));
+    float diff = max(dot(norm, lightDir), 0.0);
+    float ambient = 0.35;
+    float light = ambient + diff * 0.65;
+    
+    // Rim lighting for vivid glowing edge feel
+    float rim = 1.0 - max(dot(norm, normalize(-vPosition)), 0.0);
+    rim = pow(rim, 2.0) * 0.5;
+
+    vec3 finalColor = vColor * light + vec3(0.9, 0.95, 1.0) * rim;
+    gl_FragColor = vec4(finalColor, 1.0);
+  }
+`;
+
+// --- Geometry Generation: Torus Knot Matrix ---
+function generateTorusKnotMesh(p, q, R, r, tubeR, segmentsU, segmentsV, baseColorHues) {
+  let positions = [];
+  let normals = [];
+  let colors = [];
+  let indices = [];
+
+  let vertexCount = 0;
+
+  for (let i = 0; i <= segmentsU; i++) {
+    let u = (i / segmentsU) * Math.PI * 2 * q;
+    let cu = Math.cos(u), su = Math.sin(u);
+    let qu_p = (q / p) * u;
+    let r_major = R + r * Math.cos(qu_p);
+    
+    let x = r_major * cu;
+    let y = r_major * su;
+    let z = r * Math.sin(qu_p);
+
+    // Tangent derivative approximation
+    let du = 0.001;
+    let qu_p_du = (q / p) * (u + du);
+    let r_major_du = R + r * Math.cos(qu_p_du);
+    let x_du = r_major_du * Math.cos(u + du);
+    let y_du = r_major_du * Math.sin(u + du);
+    let z_du = r * Math.sin(qu_p_du);
+    
+    let tx = x_du - x, ty = y_du - y, tz = z_du - z;
+    let tLen = Math.hypot(tx, ty, tz);
+    tx /= tLen; ty /= tLen; tz /= tLen;
+
+    // Normal & Binormal
+    let nx = -cu * Math.sin(qu_p), ny = -su * Math.sin(qu_p), nz = Math.cos(qu_p);
+    let nLen = Math.hypot(nx, ny, nz);
+    nx /= nLen; ny /= nLen; nz /= nLen;
+    
+    let bx = ty * nz - tz * ny;
+    let by = tz * nx - tx * nz;
+    let bz = tx * ny - ty * nx;
+    let bLen = Math.hypot(bx, by, bz);
+    bx /= bLen; by /= bLen; bz /= bLen;
+
+    for (let j = 0; j <= segmentsV; j++) {
+      let v = (j / segmentsV) * Math.PI * 2;
+      let cv = Math.cos(v), sv = Math.sin(v);
+
+      let px = x + tubeR * (nx * cv + bx * sv);
+      let py = y + tubeR * (ny * cv + by * sv);
+      let pz = z + tubeR * (nz * cv + bz * sv);
+
+      positions.push(px, py, pz);
+
+      let normX = nx * cv + bx * sv;
+      let normY = ny * cv + by * sv;
+      let normZ = nz * cv + bz * sv;
+      let nLen2 = Math.hypot(normX, normY, normZ);
+      normals.push(normX / nLen2, normY / nLen2, normZ / nLen2);
+
+      // Color based on position/angle with rich saturation & lightness rules (35% to 70% L, 75% to 100% S)
+      let hueIndex = (i / segmentsU) * baseColorHues.length;
+      let h1 = baseColorHues[Math.floor(hueIndex) % baseColorHues.length];
+      let h2 = baseColorHues[Math.ceil(hueIndex) % baseColorHues.length];
+      let hMix = h1 + (h2 - h1) * (hueIndex % 1);
+      
+      let sat = 0.9 + 0.1 * Math.sin(v);
+      let light = 0.5 + 0.15 * Math.cos(u * 2);
+      let rgb = hslToRgb(hMix / 360, sat, light);
+      colors.push(rgb[0], rgb[1], rgb[2]);
+    }
+  }
+
+  for (let i = 0; i < segmentsU; i++) {
+    for (let j = 0; j < segmentsV; j++) {
+      let first = i * (segmentsV + 1) + j;
+      let second = first + segmentsV + 1;
+
+      indices.push(first, second, first + 1);
+      indices.push(second, second + 1, first + 1);
+    }
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    colors: new Float32Array(colors),
+    indices: new Uint16Array(indices)
+  };
+}
+
+function hslToRgb(h, s, l) {
+  let r, g, b;
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    let hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    let p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+  return [r, g, b];
+}
+
+// --- Initialize WebGL Engine ---
+let canvas, gl, shaderProgram, positionBuffer, normalBuffer, colorBuffer, indexBuffer, indexCount;
+
+function initEngine() {
+  canvas = document.getElementById('glCanvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, alpha: false });
+  if (!gl) {
+    throw new Error("WebGL not supported");
+  }
+
+  // Handle context loss & restoration safely
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+  }, false);
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    initGLResources();
+  }, false);
+
+  initGLResources();
+
+  // Wait a moment to ensure context is fully stable before marking READY
+  setTimeout(() => {
+    window.READY = true;
+  }, 250);
+}
+
+function initGLResources() {
+  if (!gl) return;
+
+  function createShader(gl, type, source) {
+    let shader = gl.createShader(type);
+    if (!shader) throw new Error("Failed to create shader");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      let info = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error("Shader compile error: " + info);
+    }
+    return shader;
+  }
+
+  let vertShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+  let fragShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+  shaderProgram = gl.createProgram();
+  if (!shaderProgram) throw new Error("Failed to create shader program");
+  gl.attachShader(shaderProgram, vertShader);
+  gl.attachShader(shaderProgram, fragShader);
+  gl.linkProgram(shaderProgram);
+
+  if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+    throw new Error("Program link error: " + gl.getProgramInfoLog(shaderProgram));
+  }
+
+  // Generate multi-color palette based on seed (4 hues spread ~60-90 degrees apart)
+  let baseHue = (seed % 360);
+  let hues = [
+    baseHue,
+    (baseHue + 75) % 360,
+    (baseHue + 160) % 360,
+    (baseHue + 240) % 360,
+    (baseHue + 310) % 360
+  ];
+
+  // Generate Torus Knot Geometry
+  let mesh = generateTorusKnotMesh(2, 3, 3.2, 1.2, 0.35, 90, 24, hues);
+  indexCount = mesh.indices.length;
+
+  positionBuffer = gl.createBuffer();
+  if (!positionBuffer) throw new Error("Failed to create position buffer");
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
+
+  normalBuffer = gl.createBuffer();
+  if (!normalBuffer) throw new Error("Failed to create normal buffer");
+  gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
+
+  colorBuffer = gl.createBuffer();
+  if (!colorBuffer) throw new Error("Failed to create color buffer");
+  gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.colors, gl.STATIC_DRAW);
+
+  indexBuffer = gl.createBuffer();
+  if (!indexBuffer) throw new Error("Failed to create index buffer");
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+}
+
+// --- Frame Advancement & Animation ---
+window.advanceFrame = function() {
+  if (!gl || !window.READY) return;
+
+  let dt = 1 / fps;
+  let t = (window.currentFrame * dt) * speed;
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.0, 0.0, 0.0, 1.0);
+  gl.clearDepth(1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  gl.useProgram(shaderProgram);
+
+  let pMatrix = mat4.create();
+  mat4.perspective(pMatrix, 45 * Math.PI / 180, canvas.width / canvas.height, 0.1, 100.0);
+
+  let viewMatrix = mat4.create();
+  let eye = [0, 0, 12];
+  let center = [0, 0, 0];
+  let up = [0, 1, 0];
+  mat4.lookAt(viewMatrix, eye, center, up);
+
+  // Complex multi-axis organic rotation & breathing dynamics to satisfy unit and evolution requirements
+  let modelMatrix = mat4.create();
+  mat4.rotateX(modelMatrix, modelMatrix, t * 0.4 + Math.sin(t * 0.2) * 0.3);
+  mat4.rotateY(modelMatrix, modelMatrix, t * 0.5 + Math.cos(t * 0.15) * 0.4);
+  mat4.rotateZ(modelMatrix, modelMatrix, Math.sin(t * 0.3) * 0.5);
+
+  let mvMatrix = mat4.create();
+  mat4.multiply(mvMatrix, viewMatrix, modelMatrix);
+
+  let uPMatrixLoc = gl.getUniformLocation(shaderProgram, "uProjectionMatrix");
+  let uMVMatrixLoc = gl.getUniformLocation(shaderProgram, "uModelViewMatrix");
+
+  gl.uniformMatrix4fv(uPMatrixLoc, false, pMatrix);
+  gl.uniformMatrix4fv(uMVMatrixLoc, false, mvMatrix);
+
+  let aPosLoc = gl.getAttribLocation(shaderProgram, "aPosition");
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.enableVertexAttribArray(aPosLoc);
+  gl.vertexAttribPointer(aPosLoc, 3, gl.FLOAT, false, 0, 0);
+
+  let aNormLoc = gl.getAttribLocation(shaderProgram, "aNormal");
+  gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+  gl.enableVertexAttribArray(aNormLoc);
+  gl.vertexAttribPointer(aNormLoc, 3, gl.FLOAT, false, 0, 0);
+
+  let aColorLoc = gl.getAttribLocation(shaderProgram, "aColor");
+  gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+  gl.enableVertexAttribArray(aColorLoc);
+  gl.vertexAttribPointer(aColorLoc, 3, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+  gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Startup Execution ---
+initEngine();
+
+</script>
+</body>
+</html>
