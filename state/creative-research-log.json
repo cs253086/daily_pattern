@@ -2043,5 +2043,16 @@
     ],
     "nearestNeighbour": "auto-2026-10-01-nasa-science.html",
     "nearestDistance": 0.4749
+  },
+  {
+    "date": "2026-12-14",
+    "inspirationSource": "WebSearch (2026-12-14), category: random natural structure, chosen as a fresh subject after the featured-image search returned no usable picture. Echinoderm (sea urchin) stereom: a porous calcite skeleton whose pores follow a bicontinuous periodic minimal surface, such as the Schwarz diamond or gyroid. Sources (search snippets only): https://www.nature.com/articles/s41467-022-33712-z (Nature Communications 2022, high strength and damage tolerance in echinoderm stereom); https://royalsocietypublishing.org/doi/10.1098/rsif.2023.0597 (Cidaris rugosa ordered and disordered bicontinuous geometries). Popular-format check (same day): one WebSearch for popular satisfying and hypnotic loop channels returned channel self-descriptions and generic commentary with no verified ranking, so no uncovered format was verified.",
+    "idea": "Gyroid triply periodic minimal surface, sampled as a moving 2D slice G = sin x cos y + sin y cos z + sin z cos x. Four scattered rectangular specimens, each its own patch with its own orientation, breathing wavelength and wander. Each frame the lit pixels are rank-banded: a black 12% wall stands in for the stereom struts, and six equal-area bands (alternating dark and light, luma-equalised per band) carry the colour, so mean luma is constant by construction.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Shipped-candidate measurements: the scattered-rectangle version passed the 16-seed validator battery (16/16 on seeds 1-15 plus 12345) and the novelty gate at 0.7578 vs diatomlattice (0.8851 on an earlier speed setting). It was NOT shipped because the frame reads as sparse: two to three colour panels on black, which fails the 2026-11-20 full-and-flourishing requirement. Enlarging the panels to fill more frame cut placement to two or three specimens and left more black. The full-frame variant filled the frame but measured 0.4927 vs prismbloom (below the 0.60 gate). The round-window variants measured 0.4682 vs timestables and 0.3614 vs temari. The composition family collides with existing archetypes on one side of the density-versus-novelty trade-off. Candidate kept out of the repo.",
+    "seedsVerified": "validateEngine() 16/16 on seeds 1-15 plus 12345 for the scattered-rectangle version, before the final panel enlargement (the enlarged version was not re-battered)",
+    "nearestNeighbour": "diatomlattice.html (0.7578 for the shipped-candidate config)",
+    "nearestDistance": 0.7578
   }
 ]
