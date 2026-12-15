@@ -2054,5 +2054,16 @@
     "seedsVerified": "validateEngine() 16/16 on seeds 1-15 plus 12345 for the scattered-rectangle version, before the final panel enlargement (the enlarged version was not re-battered)",
     "nearestNeighbour": "diatomlattice.html (0.7578 for the shipped-candidate config)",
     "nearestDistance": 0.7578
+  },
+  {
+    "date": "2026-12-15",
+    "inspirationSource": "WebSearch (2026-12-15), category: random Wikipedia article, resolved by open search since Wikipedia is blocked here. Greenberg-Hastings cyclic cellular automaton, a discrete excitable-medium model that reproduces the spiral waves of the Belousov-Zhabotinsky reaction (search snippets only: https://www.wikipedia.org/wiki/Greenberg-Hastings_cellular_automaton, https://www.math.ucdavis.edu/~gravner/papers/fgg.pdf, https://sites.math.duke.edu/~rtd/reprints/paper79.pdf). A first search on Penrose kite-and-dart deflation (https://math.osu.edu/sites/math.osu.edu/files/Penrose.pdf) returned only already-covered quasicrystal material, and a Benard convection search returned hexagon cells that phasespikes/rosenspikes already cover, so neither was used. Popular-format check (same day): no verified uncovered loop format, so no popular-format engine was built.",
+    "idea": "Excitable-medium spiral waves on a 128x72 toroidal grid: K phase states (0 resting black, 1 excited, 2..K-1 refractory), a resting cell fires when at least T of its 8 neighbours are excited, and phases advance one step per generation at 4.5-11 generations per second. Full reset from a seeded random state every 43.5 s.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built excitablewaves.html and measured it; not shipped, file removed from the tree. (1) Random start, K in 6-8, T=2: the medium extinguishes to about 2-4% active within a few hundred generations on most seeds, leaving nearly static frames, and validateEngine failed fastMotion on 5 of 16 seeds. (2) T=1 (any excited neighbour fires): the field saturates to 83-90% active and every cell changes between snapshots, a coherent global flicker rather than legible spirals, which is not the bold black-negative-space look the house style wants. (3) Spiral-core initial conditions (four cores with winding +/-1): T=2 still dies out for K<=10 (activity below 3%). K=16 with T=2 stays alive but only 4-16% of cells are lit, so frames read as sparse thin arcs, failing the 2026-11-20 full-and-flourishing rule. Also the 1.5 s fastMotion window aliases with the K-state period when K is small, so motion is unreliable. No engine file committed; no novelty fingerprint was run since the medium never produced a frame that passed the density bar.",
+    "seedsVerified": "validateEngine() 11/16 (seeds 1-15 plus 12345) on the first random-start config, 11/16 on the faster-pace config, plus the CLI default 12345 passing on the first config only; the spiral-core variants were checked with a standalone simulation only",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
