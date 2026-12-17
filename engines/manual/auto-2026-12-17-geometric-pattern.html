@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Interlocking Weave Lattice">
+<style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        overflow: hidden;
+    }
+    canvas {
+        display: block;
+        background-color: #000000;
+    }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+// Mulberry32 PRNG
+function createPrng(seed) {
+    let s = seed | 0;
+    return function() {
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// Read URL parameters
+const params = new URLSearchParams(window.location.search);
+const seed = parseInt(params.get('seed') || '20261217', 10);
+const width = parseInt(params.get('width') || '1920', 10);
+const height = parseInt(params.get('height') || '1080', 10);
+const fps = parseInt(params.get('fps') || '24', 10);
+const duration = parseFloat(params.get('duration') || '3600');
+const speed = parseFloat(params.get('speed') || '1');
+
+const rng = createPrng(seed);
+
+const canvas = document.getElementById('canvas');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
+
+let currentFrame = 0;
+const totalFrames = Math.round(duration * fps);
+window.TOTAL_FRAMES = totalFrames;
+
+// Generate rich warm/dark palette based on APD photo (deep browns, warm tans, rich ochre, dark charcoal, cream highlights)
+const baseHue = 30 + rng() * 30; // Orange / Ochre range
+const palette = [
+    `hsl(${baseHue}, 90%, 45%)`,     // Deep saturated amber
+    `hsl(${baseHue + 25}, 85%, 55%)`,// Warm ochre
+    `hsl(${baseHue - 15}, 80%, 38%)`,// Deep bronze
+    `hsl(30, 20%, 15%)`,             // Dark charcoal background grid
+    `hsl(${baseHue + 40}, 95%, 65%)`,// Luminous warm highlight
+    `hsl(40, 90%, 50%)`              // Gold accent
+];
+
+// Setup weave grid geometry inspired by the textile/punched card photo
+const cols = 28;
+const rows = 16;
+const cellW = width / cols;
+const cellH = height / rows;
+
+// Pre-generate unit states for individual micro-dynamics
+const units = [];
+for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+        units.push({
+            r: r,
+            c: c,
+            x: (c + 0.5) * cellW,
+            y: (r + 0.5) * cellH,
+            phase: rng() * Math.PI * 2,
+            freq: 0.6 + rng() * 1.2,
+            rotSpeed: (rng() > 0.5 ? 1 : -1) * (0.4 + rng() * 0.8),
+            scaleVar: 0.7 + rng() * 0.6
+        });
+    }
+}
+
+function advanceFrame() {
+    const dt = 1 / fps;
+    const time = currentFrame * dt * speed;
+
+    // Clear canvas
+    ctx.fillStyle = '#050403';
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw background texture grid
+    ctx.strokeStyle = 'rgba(40, 30, 20, 0.4)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= width; x += cellW) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+    for (let y = 0; y <= height; y += cellH) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+
+    // Render units with local micro-dynamics (travelling waves, individual breathing, counter-rotation)
+    for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        
+        // Wave-vector phase modulation across position
+        const wave = Math.sin(time * u.freq + u.c * 0.3 - u.r * 0.2 + u.phase);
+        const localScale = (0.6 + 0.4 * Math.sin(time * 1.5 + u.phase)) * u.scaleVar;
+        const currentRot = time * u.rotSpeed + u.phase;
+
+        const size = Math.min(cellW, cellH) * 0.42 * localScale;
+
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        ctx.rotate(currentRot);
+
+        // Pick color from palette based on position and wave
+        const colIdx = Math.floor(Math.abs(wave * palette.length)) % palette.length;
+        const strokeCol = palette[colIdx];
+        const highlightCol = palette[(colIdx + 1) % palette.length];
+
+        // GLOW / BLOOM UNDERLAY (Double draw method: wide soft low-alpha stroke)
+        ctx.strokeStyle = strokeCol;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = size * 0.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        drawPerforatedCellShape(ctx, size);
+        ctx.stroke();
+
+        // SECOND GLOW LAYER for extra richness
+        ctx.strokeStyle = highlightCol;
+        ctx.globalAlpha = 0.15;
+        ctx.lineWidth = size * 0.25;
+        drawPerforatedCellShape(ctx, size * 0.8);
+        ctx.stroke();
+
+        // CRISP CORE STROKE (High opacity, thin)
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 2.0;
+        drawPerforatedCellShape(ctx, size);
+        ctx.stroke();
+
+        // Inner geometric accent (woven horizontal/vertical stitches mimicking the photo)
+        ctx.strokeStyle = highlightCol;
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 1.5;
+        
+        ctx.beginPath();
+        const stitchLen = size * 0.5;
+        ctx.moveTo(-stitchLen, 0);
+        ctx.lineTo(stitchLen, 0);
+        ctx.moveTo(0, -stitchLen);
+        ctx.lineTo(0, stitchLen);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    // Draw overarching structural bands that evolve across the hour (constant-count morphing / panning wave)
+    const bandPhase = time * 0.2;
+    ctx.lineWidth = 3;
+    for (let b = 0; b < 5; b++) {
+        ctx.beginPath();
+        ctx.strokeStyle = palette[b % palette.length];
+        ctx.globalAlpha = 0.3 + 0.15 * Math.sin(time + b);
+        
+        const yBase = (height / 6) * (b + 1);
+        for (let x = 0; x <= width; x += 40) {
+            const y = yBase + Math.sin(x * 0.005 + bandPhase + b) * 80;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    }
+
+    currentFrame++;
+}
+
+function drawPerforatedCellShape(ctx, s) {
+    // Abstract geometric woven cell shape resembling punched cards / textile grid holes
+    ctx.beginPath();
+    ctx.rect(-s * 0.6, -s * 0.4, s * 1.2, s * 0.8);
+    // Add notched corners for tactile punched card look
+    ctx.moveTo(-s * 0.6, -s * 0.2);
+    ctx.lineTo(-s * 0.4, -s * 0.4);
+    ctx.moveTo(s * 0.6, -s * 0.2);
+    ctx.lineTo(s * 0.4, -s * 0.4);
+    ctx.moveTo(-s * 0.6, s * 0.2);
+    ctx.lineTo(-s * 0.4, s * 0.4);
+    ctx.moveTo(s * 0.6, s * 0.2);
+    ctx.lineTo(s * 0.4, s * 0.4);
+}
+
+function advanceFrames(n) {
+    for (let i = 0; i < n; i++) {
+        advanceFrame();
+    }
+}
+
+window.currentFrame = currentFrame;
+window.advanceFrame = advanceFrame;
+window.advanceFrames = advanceFrames;
+window.READY = true;
+
+</script>
+</body>
+</html>
