@@ -2076,5 +2076,16 @@
     "seedsVerified": "None; no engine was built, so no validateEngine() battery was run.",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-17",
+    "inspirationSource": "WebSearch (2026-12-17), category: obscure mathematical object / physical phenomenon. Hexaflexagon / flexagon folding: a paper strip of equilateral triangles folded so that hidden faces are revealed by a flex traverse (Wikipedia, https://en.wikipedia.org/wiki/Flexagon; arXiv 1704.07775 'Constructing and Counting Hexaflexagons', https://arxiv.org/pdf/1704.07775; Scientific American, https://www.scientificamerican.com/article/flexagons/). Popular-format research the same day (WebSearch, 'most popular satisfying pattern loop screensaver YouTube channels 2026'): results were dominated by ASMR and machinery channels (vidIQ, https://vidiq.com/youtube-stats/channel/@satisfyingshortly/videos/index.md; Tubefilter), with no verified ranking of geometric or pattern-loop channels, so no popular format was identified as uncovered.",
+    "idea": "A flexagon-style face-cycling engine: a strip of triangles grouped into hexagonal faces, where a discrete flex traverse permutes which face is visible and colours shift with each flex, with continuous fold motion between flexes.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped after scoping, before any engine file was written. The core mechanic (discrete face-permutation state machine over a folded triangle strip) needs a traverse-state model, and a flat triangle-lattice rendering would sit close to the existing triangular/hexagonal pool (tessellation, herringbone, hankin, truchet, hitomezashi), so the novelty gate was likely to fail. The popular-format search also yielded no verified uncovered loop format. Not worth the battery and novelty iterations for an unverified structural gain today.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
