@@ -9673,6 +9673,66 @@ honest read is that it is a carpet with tiles, not a new mechanism.
 
 `ENGINE_SUBJECTS`: `sierpinskicarpet: 'Sierpinski Carpet Breath'` in `src/metadata.js`.
 
+## Vicsek cross-fractal engine (`vicsekcross.html`) — 2026-12-18
+
+Daily creative-research routine. Category was "obscure mathematical object /
+physical phenomenon" (the random-category rotation). An open WebSearch surfaced
+the Vicsek cross fractal (Tamas Vicsek, 1983, diffusion-limited aggregation
+morphologies): divide a square into a 3x3 grid, keep the centre and the four
+edge-midpoint squares (a plus), and repeat inside each kept square. Dimension
+log 5 / log 3, about 1.465, the moderate range the 2026-09-14 research note
+favours. Sources (search snippets only): https://en.wikipedia.org/wiki/Vicsek_fractal,
+https://mathworld.wolfram.com/VicsekFractal.html. Popular-format check (WebSearch, same day): the
+listed loops were glitch, fractal, topographic-line, boho-tile and shape
+screensavers. No December 2026 ranking was found, and the topographic and
+fractal families are already covered by `topomap.html` and `hypnospiral.html`,
+so no popular-format engine was built.
+
+**What it is**: a two-level 9x9 leaf grid. A leaf is lit when, at each level,
+its row or column digit equals 1 (the middle cross). That gives 25 lit leaves,
+about 31% of the frame, arranged as five plus-shaped clusters. The complement
+is `sierpinskicarpet.html`'s digit rule with the opposite keep-set (the carpet
+keeps 8/9 of each level and the Vicsek keeps 5/9), so the two read as different
+fractals. Lit leaves are bold saturated rectangles with black channels between
+them.
+
+**Motion**: each leaf's inset breathes on a travelling wave with an integer
+count of 2-3 cycles over the leaf index, so the summed inset and the summed
+squared inset are constant (exact zero-sum). The plus-centre leaves pulse on a
+second wave with their five phases spaced 2pi/5 apart, which makes their linear
+and squared area terms cancel exactly. Rates have a guaranteed minimum magnitude
+with random sign and are reassigned, not reset, at cycleSec.
+
+**Iterations, found by the gates and by looking**:
+1. First draft: the five centre pulses were independent. seed 13 failed the
+   brightness trend (+56.5 luma projected). Spacing their phases 2pi/5 made the
+   area sum exact, and the battery passed 16/16.
+2. Looked at the 1280x720 frames: the 10% gutter read as a sparse, rectilinear
+   cluster rather than a dense field. Tightening the gutter (0.045 base and
+   amplitude) made the frame denser, but it dropped fastMotion to 1.3-2.4 on
+   every seed against floors of about 6.5-7.7, because the luma change per
+   leaf scales with the gutter amplitude. Tried 0.07 (7/16 seeds pass). Reverted
+   to 0.10 (16/16). The density cost was accepted, and the frames are bold and
+   saturated, which the look check passes.
+
+**Verified**: `node src/validate.js engines/manual/vicsekcross.html` ok on seed
+12345 (projectedRise 3.2, compositionDrift 0.057, unitMotionNonRigidFrac 1.0,
+fastMotion 11.1 vs floor 6.3, avgMsPerFrame about 2). The 16-seed battery
+(seeds 1-15 plus 12345) passes 16/16: avgSat 77-90 (vs 22), peakNearWhiteFrac
+0, projectedRise -56 to +23 (vs 50; the drift rise on seed 13 was fixed by the
+phase spacing), compositionDrift 0.031-0.074 (vs 0.015), unitMotionNonRigidFrac
+1.0 on every seed, fastMotion 6.9-13.6 against floors of 6.1-7.4 (seed 6 is
+the thinnest at 6.9 against 6.66, passing). Frames rendered and looked at
+at seeds 1, 7 and 12345 across the cycle.
+
+**Novelty gate**: measured against all 126 other files in `engines/manual/`
+(the 2 untracked engines were excluded from the ranking; the committed
+fingerprint cache was not updated). Nearest neighbour is `brickbond` at distance
+**1.081** (next `slidepuzzle` 1.092, `mondrian` 1.176, `sierpinskicarpet` 1.260).
+A clean pass above the 0.60 threshold, reached on the first composition.
+
+`ENGINE_SUBJECTS`: `vicsekcross: 'Vicsek Cross Fractal'` in `src/metadata.js`.
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

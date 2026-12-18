@@ -2087,5 +2087,16 @@
     "seedsVerified": [],
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-18",
+    "inspirationSource": "WebSearch (2026-12-18), category: obscure mathematical object / physical phenomenon. Vicsek cross fractal (Tamas Vicsek, 1983): a 3x3 grid keeps the centre and four edge-midpoint squares (a plus) and repeats inside each kept square, dimension log5/log3 about 1.465. Sources (search snippets): https://en.wikipedia.org/wiki/Vicsek_fractal , https://mathworld.wolfram.com/VicsekFractal.html",
+    "idea": "Two-level base-3 digit rule keeping the middle cross at each level, giving 25 lit leaves (about 31% of the frame) arranged as five plus clusters. Leaves breathe on a zero-sum travelling wave; plus centres pulse on five phases spaced 2pi/5 so their area terms cancel exactly.",
+    "engineName": "vicsekcross",
+    "outcome": "shipped",
+    "reason": "Passes CLI gate and 16-seed battery (seeds 1-15 plus 12345); frames looked at; novelty 1.081 vs brickbond, clear of the 0.60 threshold. Frames are sparser than the house ideal (about 31% coverage); gutter tightening was tried and reverted because it broke fastMotion on every seed. Popular-format WebSearch the same day found only glitch, fractal, topographic, boho-tile and shape loops, already covered or without ranking data, so no popular-format engine was built.",
+    "seedsVerified": "1-15, 12345",
+    "nearestNeighbour": "brickbond",
+    "nearestDistance": 1.081
   }
 ]
