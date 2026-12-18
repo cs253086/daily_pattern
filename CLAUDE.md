@@ -9736,3 +9736,13 @@ Gemini, using the generic no-photo theme from `imageThemeHint(null)`. The
 2026-12-06 change that sent those days to the curated pool is reversed. Set
 `NO_PHOTO_CURATED=1` to restore the curated fallback. Titles still avoid repeats
 via `state/title-rotation.json`.
+
+## Unique background track per video (2026-12-18)
+
+Owner request: the same music kept repeating across videos. `src/stockMusic.js`
+now records every Jamendo track it uses in `state/music-history.json` (the
+workflow's "Persist rotation state" step commits `state/`), and never picks a
+track already in that list while an unused candidate exists. Candidates come from
+nine calm genres and three orderings, not one popularity page. If every candidate
+has been used, the oldest one is repeated and the log says `REPEAT`. Dry runs
+(`DRY_RUN=1`) don't write the history file.

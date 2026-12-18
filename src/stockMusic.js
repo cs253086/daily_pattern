@@ -1,16 +1,25 @@
 // Daily background music from Jamendo (https://developer.jamendo.com), restricted
-// to CC0 (public-domain-equivalent) tracks only, so no attribution is required.
-// Freesound is deliberately not used anywhere in this pipeline.
+// to CC0 (public-domain-equivalent) and plain CC BY tracks (credited in the
+// description). Freesound is deliberately not used anywhere in this pipeline.
 //
 // Design notes, mirroring src/palette.js's "image of the day" integration:
-//   * Date+seed-deterministic pick, so the pipeline stays reproducible.
 //   * FULLY OPTIONAL and non-fatal: a missing JAMENDO_CLIENT_ID, a network
-//     error, or no CC0 track today returns null and the video ships silent.
+//     error, or no usable track today returns null and the video ships silent.
+//   * Date+seed-deterministic starting point, so the pipeline stays reproducible.
+//   * UNIQUE per video (2026-12-18): every track used is recorded in
+//     state/music-history.json, and a track already in that list is never
+//     picked again while an unused one exists. The candidate pool is pulled
+//     from several genres and ordering modes, not one popularity page, which
+//     is what made the same few tracks repeat before.
 //   * Field names come from the Jamendo v3 track objects; anything missing is
 //     logged and skipped, so a wrong guess shows up in the job log.
 
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HISTORY_PATH = path.join(REPO_ROOT, 'state', 'music-history.json');
 
 async function fetchWithTimeout(url, { ms = 15000, ...opts } = {}) {
   const ctl = new AbortController();
@@ -22,9 +31,7 @@ async function fetchWithTimeout(url, { ms = 15000, ...opts } = {}) {
   }
 }
 
-// Small deterministic hash, same shape as src/metadata.js's hashSeed --
-// same date+seed always picks the same query/page/track, keeping the
-// pipeline reproducible.
+// Small deterministic hash, same shape as src/metadata.js's hashSeed.
 function hashStr(s) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < s.length; i++) {
@@ -42,57 +49,104 @@ async function downloadPreview(url, destPath) {
   return destPath;
 }
 
-// Jamendo (https://developer.jamendo.com/v3.0): real genre music. Only tracks
-// whose licence URL is CC0 (publicdomain/zero) are used, so the no-attribution
-// safety property is the same. Field names are from the Jamendo
-// v3 track objects as documented; anything missing is logged and skipped.
-const JAMENDO_TAGS = ['deephouse', 'chillout', 'relaxation', 'lounge', 'meditation', 'ambient'];
+// state/music-history.json: { used: { "<jamendo id>": { date, title, artist } } }
+async function readHistory() {
+  try {
+    const j = JSON.parse(await readFile(HISTORY_PATH, 'utf8'));
+    return j && typeof j.used === 'object' && j.used ? j : { used: {} };
+  } catch {
+    return { used: {} };
+  }
+}
 
-async function jamendoTrack({ clientId, date, seed, destPath }) {
-  const h = hashStr(`${date}:${seed}:jamendo`);
-  const tag = JAMENDO_TAGS[h % JAMENDO_TAGS.length];
+async function recordUse(entry) {
+  if (process.env.DRY_RUN === '1') return; // dry runs must not change state
+  const h = await readHistory();
+  h.used[String(entry.id)] = { date: entry.date, title: entry.title, artist: entry.artist };
+  await mkdir(path.dirname(HISTORY_PATH), { recursive: true });
+  await writeFile(HISTORY_PATH, JSON.stringify(h, null, 2) + '\n');
+}
+
+// Genres chosen for calm background listening.
+const JAMENDO_TAGS = ['ambient', 'chillout', 'relaxation', 'lounge', 'meditation', 'downtempo', 'newage', 'piano', 'deephouse'];
+const JAMENDO_ORDERS = ['popularity_week', 'popularity_total', 'releasedate'];
+
+// Accepted licences: CC0 (no attribution) and plain CC BY (attribution
+// required, which the description's credit line provides). Share-alike,
+// non-commercial and no-derivatives variants are rejected.
+function licenseOf(t) {
+  const u = typeof t.license_ccurl === 'string' ? t.license_ccurl : '';
+  if (/creativecommons\.org\/publicdomain\/zero/.test(u)) return { name: 'CC0', url: u };
+  const m = u.match(/creativecommons\.org\/licenses\/by\/(\d\.\d)\//);
+  if (m) return { name: `CC BY ${m[1]}`, url: u };
+  return null;
+}
+
+async function searchJamendo(clientId, tag, order) {
   const params = new URLSearchParams({
     client_id: clientId,
     format: 'json',
-    limit: '50',
+    limit: '200',
     tags: tag,
-    order: 'popularity_week',
-    offset: String((h % 3) * 50),
+    order,
   });
-  const res = await fetchWithTimeout(`https://api.jamendo.com/v3.0/tracks/?${params}`, { ms: 15000 });
+  const res = await fetchWithTimeout(`https://api.jamendo.com/v3.0/tracks/?${params}`, { ms: 20000 });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`jamendo search ${res.status} ${res.statusText}: ${body.slice(0, 300)}`);
   }
   const j = await res.json();
-  const all = Array.isArray(j.results) ? j.results : [];
-  if (all.length === 0) {
-    // Jamendo reports request problems (bad client id, bad tag, rate limit) in
-    // the response headers, not as an HTTP error. Log them so the job log shows why.
-    console.warn(`[music] jamendo returned no tracks; response headers: ${JSON.stringify(j.headers || j).slice(0, 400)}`);
+  return Array.isArray(j.results) ? j.results : [];
+}
+
+async function jamendoTrack({ clientId, date, seed, destPath }) {
+  const history = await readHistory();
+  const used = new Set(Object.keys(history.used));
+  const h = hashStr(`${date}:${seed}:jamendo`);
+
+  // Gather usable tracks across genres and orderings, starting from a
+  // date-dependent point, and stop as soon as an UNUSED one turns up.
+  const seen = new Map(); // id -> track
+  let fresh = [];
+  for (let i = 0; i < JAMENDO_TAGS.length && fresh.length === 0; i++) {
+    const tag = JAMENDO_TAGS[(h + i) % JAMENDO_TAGS.length];
+    const order = JAMENDO_ORDERS[(h + i) % JAMENDO_ORDERS.length];
+    const results = await searchJamendo(clientId, tag, order);
+    console.log(`[music] jamendo tag="${tag}" order=${order}: ${results.length} tracks returned.`);
+    for (const t of results) {
+      if (!licenseOf(t)) continue;
+      if (typeof t.audio !== 'string' || !t.audio.startsWith('http')) continue;
+      if (Number(t.duration) < 90) continue;
+      if (seen.has(String(t.id))) continue;
+      seen.set(String(t.id), t);
+      if (!used.has(String(t.id))) fresh.push(t);
+    }
   }
-  // Accepted licences: CC0 (no attribution) and plain CC BY (attribution
-  // required, which the description's credit line provides). Share-alike,
-  // non-commercial and no-derivatives variants are rejected.
-  const licenseOf = (t) => {
-    const u = typeof t.license_ccurl === 'string' ? t.license_ccurl : '';
-    if (/creativecommons\.org\/publicdomain\/zero/.test(u)) return { name: 'CC0', url: u };
-    const m = u.match(/creativecommons\.org\/licenses\/by\/(\d\.\d)\//);
-    if (m) return { name: `CC BY ${m[1]}`, url: u };
-    return null;
-  };
-  const usable = all.filter((t) => licenseOf(t)
-    && typeof t.audio === 'string' && t.audio.startsWith('http')
-    && Number(t.duration) >= 90);
-  // Prefer CC0 when both kinds are available, so credit lines are rare.
-  const cc0 = usable.filter((t) => licenseOf(t).name === 'CC0');
-  const pool = cc0.length ? cc0 : usable;
-  console.log(`[music] jamendo tag="${tag}": ${all.length} tracks, ${usable.length} usable (CC0 or CC BY) with audio >= 90s.`);
-  if (pool.length === 0) return null;
+  const usable = [...seen.values()];
+  console.log(`[music] candidates: ${usable.length} usable (CC0 or CC BY, audio >= 90s), ${fresh.length} not used before, ${used.size} tracks already used.`);
+  if (usable.length === 0) return null;
+
+  // Prefer CC0 among the unused tracks, so credit lines are rare.
+  let pool = fresh.filter((t) => licenseOf(t).name === 'CC0');
+  if (pool.length === 0) pool = fresh;
+  let repeat = false;
+  if (pool.length === 0) {
+    // Every usable track has been used before. Play the one used longest ago
+    // rather than going silent, and say so in the log.
+    repeat = true;
+    const oldest = [...usable].sort((a, b) => {
+      const da = history.used[String(a.id)]?.date || '';
+      const db = history.used[String(b.id)]?.date || '';
+      return da.localeCompare(db);
+    });
+    pool = oldest.slice(0, 1);
+    console.warn('[music] no unused track left in the candidate pool; repeating the oldest one.');
+  }
   const pick = pool[h % pool.length];
   const lic = licenseOf(pick);
   await downloadPreview(pick.audio, destPath);
-  console.log(`[music] using "${pick.name}" by ${pick.artist_name} (${Math.round(pick.duration)}s, ${lic.name}, jamendo #${pick.id}, tag="${tag}")`);
+  console.log(`[music] using "${pick.name}" by ${pick.artist_name} (${Math.round(pick.duration)}s, ${lic.name}, jamendo #${pick.id}${repeat ? ', REPEAT' : ', new'})`);
+  await recordUse({ id: pick.id, date, title: pick.name, artist: pick.artist_name });
   return {
     path: destPath,
     title: pick.name,
@@ -104,7 +158,7 @@ async function jamendoTrack({ clientId, date, seed, destPath }) {
   };
 }
 
-// Public: fetch today's CC0 background track to destPath, or null. Never throws.
+// Public: fetch today's background track to destPath, or null. Never throws.
 // Jamendo is the only source. No Freesound, ever.
 export async function dailyStockTrack({ date, seed, destPath } = {}) {
   const clientId = process.env.JAMENDO_CLIENT_ID;
@@ -114,7 +168,7 @@ export async function dailyStockTrack({ date, seed, destPath } = {}) {
   }
   try {
     const jt = await jamendoTrack({ clientId, date, seed, destPath });
-    if (!jt) console.warn('[music] no usable CC0 Jamendo track today; this video is silent.');
+    if (!jt) console.warn('[music] no usable Jamendo track today; this video is silent.');
     return jt;
   } catch (e) {
     console.warn(`[music] jamendo failed: ${e.message}; this video is silent.`);
