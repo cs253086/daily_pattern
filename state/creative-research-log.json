@@ -2015,5 +2015,77 @@
     ],
     "nearestNeighbour": "seigaiha.html",
     "nearestDistance": 0.4425
+  },
+  {
+    "date": "2026-12-13",
+    "inspirationSource": "Random Wikipedia article, resolved by open search since Wikipedia is blocked here: the Pythagoras tree (Albert E. Bosman, 1942). Sources (search snippets): https://en.wikipedia.org/wiki/Pythagoras_tree_(fractal), https://arxiv.org/html/2411.08024v1",
+    "idea": "A single centred tree of squares: each square splits into two along a right triangle with per-square split angle, so child areas always sum to the parent area. Luma-equalised depth palette, split angles swaying per node.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built as engines/manual/pythagorastree.html (not committed). Quality gates passed: CLI seed 12345 ok; validateEngine 16/16 on seeds 1-15 plus 12345. Novelty gate failed: nearest neighbour auto-2026-10-01-nasa-science.html at 0.4749 (next wireframe.html 0.4815, auto-2026-10-24-nasa-science.html 0.5170), below the 0.60 minimum. Popular-format check (WebSearch 2026-12-13) found no verified uncovered format; no popular-format engine was built.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "auto-2026-10-01-nasa-science.html",
+    "nearestDistance": 0.4749
+  },
+  {
+    "date": "2026-12-14",
+    "inspirationSource": "WebSearch (2026-12-14), category: random natural structure, chosen as a fresh subject after the featured-image search returned no usable picture. Echinoderm (sea urchin) stereom: a porous calcite skeleton whose pores follow a bicontinuous periodic minimal surface, such as the Schwarz diamond or gyroid. Sources (search snippets only): https://www.nature.com/articles/s41467-022-33712-z (Nature Communications 2022, high strength and damage tolerance in echinoderm stereom); https://royalsocietypublishing.org/doi/10.1098/rsif.2023.0597 (Cidaris rugosa ordered and disordered bicontinuous geometries). Popular-format check (same day): one WebSearch for popular satisfying and hypnotic loop channels returned channel self-descriptions and generic commentary with no verified ranking, so no uncovered format was verified.",
+    "idea": "Gyroid triply periodic minimal surface, sampled as a moving 2D slice G = sin x cos y + sin y cos z + sin z cos x. Four scattered rectangular specimens, each its own patch with its own orientation, breathing wavelength and wander. Each frame the lit pixels are rank-banded: a black 12% wall stands in for the stereom struts, and six equal-area bands (alternating dark and light, luma-equalised per band) carry the colour, so mean luma is constant by construction.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Shipped-candidate measurements: the scattered-rectangle version passed the 16-seed validator battery (16/16 on seeds 1-15 plus 12345) and the novelty gate at 0.7578 vs diatomlattice (0.8851 on an earlier speed setting). It was NOT shipped because the frame reads as sparse: two to three colour panels on black, which fails the 2026-11-20 full-and-flourishing requirement. Enlarging the panels to fill more frame cut placement to two or three specimens and left more black. The full-frame variant filled the frame but measured 0.4927 vs prismbloom (below the 0.60 gate). The round-window variants measured 0.4682 vs timestables and 0.3614 vs temari. The composition family collides with existing archetypes on one side of the density-versus-novelty trade-off. Candidate kept out of the repo.",
+    "seedsVerified": "validateEngine() 16/16 on seeds 1-15 plus 12345 for the scattered-rectangle version, before the final panel enlargement (the enlarged version was not re-battered)",
+    "nearestNeighbour": "diatomlattice.html (0.7578 for the shipped-candidate config)",
+    "nearestDistance": 0.7578
+  },
+  {
+    "date": "2026-12-15",
+    "inspirationSource": "WebSearch (2026-12-15), category: random Wikipedia article, resolved by open search since Wikipedia is blocked here. Greenberg-Hastings cyclic cellular automaton, a discrete excitable-medium model that reproduces the spiral waves of the Belousov-Zhabotinsky reaction (search snippets only: https://www.wikipedia.org/wiki/Greenberg-Hastings_cellular_automaton, https://www.math.ucdavis.edu/~gravner/papers/fgg.pdf, https://sites.math.duke.edu/~rtd/reprints/paper79.pdf). A first search on Penrose kite-and-dart deflation (https://math.osu.edu/sites/math.osu.edu/files/Penrose.pdf) returned only already-covered quasicrystal material, and a Benard convection search returned hexagon cells that phasespikes/rosenspikes already cover, so neither was used. Popular-format check (same day): no verified uncovered loop format, so no popular-format engine was built.",
+    "idea": "Excitable-medium spiral waves on a 128x72 toroidal grid: K phase states (0 resting black, 1 excited, 2..K-1 refractory), a resting cell fires when at least T of its 8 neighbours are excited, and phases advance one step per generation at 4.5-11 generations per second. Full reset from a seeded random state every 43.5 s.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Built excitablewaves.html and measured it; not shipped, file removed from the tree. (1) Random start, K in 6-8, T=2: the medium extinguishes to about 2-4% active within a few hundred generations on most seeds, leaving nearly static frames, and validateEngine failed fastMotion on 5 of 16 seeds. (2) T=1 (any excited neighbour fires): the field saturates to 83-90% active and every cell changes between snapshots, a coherent global flicker rather than legible spirals, which is not the bold black-negative-space look the house style wants. (3) Spiral-core initial conditions (four cores with winding +/-1): T=2 still dies out for K<=10 (activity below 3%). K=16 with T=2 stays alive but only 4-16% of cells are lit, so frames read as sparse thin arcs, failing the 2026-11-20 full-and-flourishing rule. Also the 1.5 s fastMotion window aliases with the K-state period when K is small, so motion is unreliable. No engine file committed; no novelty fingerprint was run since the medium never produced a frame that passed the density bar.",
+    "seedsVerified": "validateEngine() 11/16 (seeds 1-15 plus 12345) on the first random-start config, 11/16 on the faster-pace config, plus the CLI default 12345 passing on the first config only; the spiral-core variants were checked with a standalone simulation only",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-16",
+    "inspirationSource": "WebSearch (2026-12-16), category: obscure mathematical object / physical phenomenon. Wythoff's kaleidoscopic construction: uniform polyhedra and plane tilings generated by placing a generator point in the fundamental triangle of a reflection group and choosing which mirrors are active (Wikipedia: https://en.wikipedia.org/wiki/Wythoff_construction, search snippet only; https://arxiv.org/pdf/1908.07153 Wythoff and Zometool constructions, search snippet only).",
+    "idea": "Morph a Euclidean reflection-group tiling (the 30-60-90 kaleidoscope) by sliding a generator point continuously from the triangle centre to a corner or along an edge, so truncated, rectified and cantellated uniform tilings cross-fade through one another.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Not built. Generating cells from a Wythoff generator point needs the full reflection-group orbit and exact uniform-tiling cell extraction, which is a larger geometry build than one attempt can verify. The closest pool engines (tessellation.html for filled tilings, hyperbolic.html for a reflection-generated heptagonal tiling, kaleidoscope.html for mirror symmetry) make a novelty pass uncertain, and no verified popular-format gap was found in today's search, so no popular-format engine was built either. No engine file committed.",
+    "seedsVerified": "None; no engine was built, so no validateEngine() battery was run.",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-17",
+    "inspirationSource": "WebSearch (2026-12-17), category: obscure mathematical object / physical phenomenon. Hexaflexagon / flexagon folding: a paper strip of equilateral triangles folded so that hidden faces are revealed by a flex traverse (Wikipedia, https://en.wikipedia.org/wiki/Flexagon; arXiv 1704.07775 'Constructing and Counting Hexaflexagons', https://arxiv.org/pdf/1704.07775; Scientific American, https://www.scientificamerican.com/article/flexagons/). Popular-format research the same day (WebSearch, 'most popular satisfying pattern loop screensaver YouTube channels 2026'): results were dominated by ASMR and machinery channels (vidIQ, https://vidiq.com/youtube-stats/channel/@satisfyingshortly/videos/index.md; Tubefilter), with no verified ranking of geometric or pattern-loop channels, so no popular format was identified as uncovered.",
+    "idea": "A flexagon-style face-cycling engine: a strip of triangles grouped into hexagonal faces, where a discrete flex traverse permutes which face is visible and colours shift with each flex, with continuous fold motion between flexes.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Skipped after scoping, before any engine file was written. The core mechanic (discrete face-permutation state machine over a folded triangle strip) needs a traverse-state model, and a flat triangle-lattice rendering would sit close to the existing triangular/hexagonal pool (tessellation, herringbone, hankin, truchet, hitomezashi), so the novelty gate was likely to fail. The popular-format search also yielded no verified uncovered loop format. Not worth the battery and novelty iterations for an unverified structural gain today.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
