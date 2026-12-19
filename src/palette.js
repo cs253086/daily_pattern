@@ -157,11 +157,12 @@ function quantise(data, count) {
   entries.sort((a, b) => b.n - a.n);
   entries = entries.slice(0, count);
   // Nudge toward luminous, punchy screensaver tones: keep hue, floor
-  // saturation/lightness higher so real-world (often muted) photo colours
-  // don't read as dim once recoloured onto the engines.
+  // saturation high (88%, raised from 72% on 2026-12-19 at the owner's
+  // request for more colour) so real-world (often muted) photo colours
+  // don't read as grey once recoloured onto the engines.
   return entries.map((e) => [
     Math.round(e.h),
-    Math.round(Math.min(96, Math.max(72, e.s))),
+    Math.round(Math.min(100, Math.max(88, e.s))),
     Math.round(Math.min(70, Math.max(54, e.l))),
   ]);
 }
