@@ -2098,5 +2098,16 @@
     "seedsVerified": "1-15, 12345",
     "nearestNeighbour": "brickbond",
     "nearestDistance": 1.081
+  },
+  {
+    "date": "2026-12-19",
+    "inspirationSource": "WebSearch (2026-12-19), category: obscure mathematical object / physical phenomenon. Chaos game (random-iteration view of an iterated function system): start at a point, repeatedly move a fixed fraction r toward a polygon vertex chosen at random; the visited points gather onto the attractor (Sierpinski triangle for r=1/2 on a triangle). Sources (search snippets): https://www.mathwords.com/c/chaos_game.htm, https://en.wikipedia.org/wiki/Iterated_function_system (blocked here, snippet only), https://assets.cambridge.org/97805218/44932/excerpt/9780521844932_excerpt.pdf",
+    "idea": "Chaos-game point cloud with a fixed random vertex tape, each cell coloured by its dominant polygon corner, lit cells chosen by percentile rank-select, and the jump ratio r plus vertex radius breathing. Tried a regular pentagon first and a triangle second.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Pentagon variant (r in 0.37-0.47) filled the pentagon as a near-solid blob with four colour regions and no visible fractal structure, since r above about 0.38 is past the hole regime and the 240x135 histogram cannot resolve the nested holes. Triangle variant (r=0.47+/-0.03, 3 vertices) gave a clear, vivid Sierpinski triangle, and after vertex-radius breathing and faster rates the CLI gate passed on seed 12345 (projectedRise -5.8, compositionDrift 0.034, unitMotionNonRigidFrac 1.0, fastMotion 11.98 vs floor 6.07). But the shape fills only about 40% of the 16:9 frame, leaving large black bands at the sides and bottom, which violates the 2026-11-20 full-and-flourishing requirement. Fixing that means tiling several instances, which would collide with the existing scattered-instance and Sierpinski-carpet/Vicsek digit-fractal archetypes. Not run: the full 16-seed battery and the novelty gate, since the frame failed the look check first. Engine file deleted, nothing shipped.",
+    "seedsVerified": "CLI gate on seed 12345 only (pass). Full 16-seed battery not run.",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
