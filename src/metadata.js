@@ -116,6 +116,7 @@ const ENGINE_SUBJECTS = {
   aeolianripple: 'Wind Ripple Crests',
   recaman: 'Recaman Arc Rows',
   sierpinskicarpet: 'Sierpinski Carpet Breath',
+  vicsekcross: 'Vicsek Cross Fractal',
   hopffibers: 'Linked Hopf Tori',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',

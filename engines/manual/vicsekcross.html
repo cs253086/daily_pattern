@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vicsek Cross Fractal — headless engine</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Curated GEOMETRIC engine, inspired by a random web find (today's
+// creative-research routine, category "obscure mathematical object / physical
+// phenomenon", resolved by open search): the VICSEK CROSS FRACTAL (Tamas
+// Vicsek, 1983, diffusion-limited aggregation morphologies). Source (search
+// snippets only): https://en.wikipedia.org/wiki/Vicsek_fractal ,
+// https://mathworld.wolfram.com/VicsekFractal.html . The construction rule: divide
+// a square into a 3x3 grid, KEEP the centre square and the four edge-midpoint
+// squares (a plus sign), discard the four corners, and repeat inside each kept
+// square. Its dimension is log 5 / log 3, about 1.465 -- the moderate fractal
+// dimension (1.3-1.5) that the 2026-09-14 research note in CLAUDE.md finds most
+// pleasing.
+//
+// Contrast with sierpinskicarpet.html (the pool's other digit-rule fractal):
+// the carpet REMOVES the centre and keeps 8/9 of the area, so it reads as a
+// dense block field with holes. The Vicsek keeps a PLUS, so the lit set is a
+// cross made of crosses, about 31% of the frame at two levels, and the black
+// negative space is a connected lattice of diagonal channels, not isolated
+// holes.
+//
+// BRIGHTNESS / COVERAGE: the lit set is fixed for the whole video. Each lit leaf
+// breathes its inset on a travelling wave with an integer number of whole cycles
+// across the leaf index, so the summed inset change is zero at every instant and
+// the summed squared inset is constant. Lit area is exact by construction.
+//
+// MOTION (unit-level): each leaf changes its own gutter at its own phase, so
+// neighbouring leaves never share a phase. Within each plus, the centre leaf is
+// lifted to a brighter tint and pulses on a second wave of its own. The wave
+// rates have a guaranteed minimum magnitude with random sign and are reassigned,
+// not reset, at each cycleSec boundary. No whole-field rotation.
+//
+// Headless contract (see src/render.js):
+//   URL params : seed, palette, colors, width, height, fps, duration, speed, density, cycleSec
+//   window     : READY, TOTAL_FRAMES, currentFrame, advanceFrame(), advanceFrames(n)
+// Deterministic Mulberry32, no rAF.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const intP = (k, d) => { const v = parseInt(params.get(k), 10); return Number.isFinite(v) ? v : d; };
+  const fltP = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };
+
+  const W = intP('width', 1920);
+  const H = intP('height', 1080);
+  const FPS = Math.max(1, intP('fps', 24));
+  const DURATION = Math.max(1, fltP('duration', 3600));
+  const SEED = intP('seed', 1);
+  const SPEED = fltP('speed', 1);
+  const CYCLE_SEC = fltP('cycleSec', 43.5);
+  const dt = 1 / FPS;
+  const TWO_PI = Math.PI * 2;
+
+  const canvas = document.getElementById('c');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  let rsx = (SEED >>> 0) || 1;
+  function rng() {
+    rsx |= 0; rsx = (rsx + 0x6D2B79F5) | 0;
+    let t = Math.imul(rsx ^ (rsx >>> 15), 1 | rsx);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // Burn 4 draws first: Mulberry32's first outputs for small consecutive seeds
+  // are correlated (pendulumwave.html / spinbounce.html fix).
+  for (let i = 0; i < 4; i++) rng();
+  const rand = (a, b) => a + rng() * (b - a);
+  const sgn = () => (rng() < 0.5 ? -1 : 1);
+  const randInt = (a, b) => a + Math.floor(rng() * (b - a + 1));
+
+  const paletteNames = ['aurora', 'ember', 'ocean', 'neon', 'sunset', 'ice', 'gold'];
+  // Hue sets per palette, chosen so vivid colours share a similar natural luma.
+  const palettes = {
+    aurora: [[140, 90], [190, 88], [230, 82], [280, 78], [320, 70]],
+    ember:  [[10, 95], [345, 90], [320, 82], [355, 95], [300, 80]],
+    ocean:  [[185, 92], [205, 90], [225, 85], [250, 75], [270, 68]],
+    neon:   [[0, 95], [165, 88], [144, 88], [216, 92], [288, 94]],
+    sunset: [[10, 95], [330, 88], [280, 75], [355, 90], [190, 70]],
+    ice:    [[185, 88], [205, 84], [225, 80], [250, 76], [270, 72]],
+    gold:   [[20, 92], [350, 85], [300, 80], [160, 85], [240, 85]],
+  };
+  function parseColors() {
+    const raw = params.get('colors');
+    if (!raw) return null;
+    const out = raw.split(';').map((t) => t.split(',').map(Number)).filter((a) => a.length === 3 && a.every(Number.isFinite));
+    return out.length >= 2 ? out.map((c) => [c[0], c[1]]) : null;
+  }
+  function resolvePalette() {
+    const raw = params.get('palette');
+    if (raw && palettes[raw]) return raw;
+    if (raw !== null && raw !== '') { const i = parseInt(raw, 10); if (Number.isFinite(i)) return paletteNames[((i % 7) + 7) % 7]; }
+    return paletteNames[SEED % paletteNames.length];
+  }
+  const HUES = parseColors() || palettes[resolvePalette()];
+
+  // ---- Vicsek geometry ----
+  const LEVELS = 2;                 // 3^2 = 9 cells per side
+  const G = Math.pow(3, LEVELS);
+  const cw = W / G, ch = H / G;
+  const cmin = Math.min(cw, ch);
+
+  // A cell is kept when, at EVERY level, its row digit or its column digit
+  // equals 1 (the middle row or middle column of that level's 3x3 split).
+  function isLit(r, c) {
+    let rr = r, cc = c;
+    for (let k = 0; k < LEVELS; k++) {
+      if (!(rr % 3 === 1 || cc % 3 === 1)) return false;
+      rr = Math.floor(rr / 3); cc = Math.floor(cc / 3);
+    }
+    return true;
+  }
+
+  // Leaves in row-major order. top = which top-level block (plus arm/centre,
+  // 0..4) it belongs to; sub = its position inside that plus (0 centre, 1-4 arms).
+  const leaves = [];
+  const topSlot = (tr, tc) => {           // top-level plus: centre=0, arms=1..4
+    if (tr === 1 && tc === 1) return 0;
+    if (tr === 1) return tc === 0 ? 1 : 2;
+    return tr === 0 ? 3 : 4;
+  };
+  for (let r = 0; r < G; r++) {
+    for (let c = 0; c < G; c++) {
+      if (!isLit(r, c)) continue;
+      const tr = Math.floor(r / 3), tc = Math.floor(c / 3);
+      const sr = r % 3, sc = c % 3;
+      const top = topSlot(tr, tc);
+      const sub = (sr === 1 && sc === 1) ? 0 : (sr === 1 ? (sc === 0 ? 1 : 2) : (sr === 0 ? 3 : 4));
+      leaves.push({ x: c * cw, y: r * ch, top, sub });
+    }
+  }
+  const N = leaves.length;
+
+  const SLOTS = HUES.map(([h, s]) => ({ h, s }));
+  // Lightness: the plus centre is brightest, arms step down by position.
+  const LIGHT_SUB = [70, 56, 56, 50, 50];
+
+  // Motion parameters. Integer wave count keeps the summed inset change zero.
+  const WAVE_K = randInt(2, 3);
+  const INSET_BASE = 0.10;            // fraction of cmin
+  const INSET_AMP = 0.10;             // fraction of cmin (inset stays in [0, 0.2])
+  const phase0 = rng() * TWO_PI;
+  const CENTRE_PHASE = rng() * TWO_PI;
+
+  let wt = 0;                                          // accumulated wave phase
+  let ct = 0;                                          // accumulated centre-pulse phase
+  let rate = sgn() * rand(0.7, 1.3) * SPEED;          // rad/s
+  let crate = sgn() * rand(1.0, 1.6) * SPEED;         // rad/s, centre pulse
+  const cycleFrames = Math.max(1, Math.round(CYCLE_SEC * FPS));
+  let cycleFrame = 0;
+
+  window.READY = false;
+  window.TOTAL_FRAMES = Math.max(1, Math.round(DURATION * FPS));
+  window.currentFrame = 0;
+
+  function renderFrame() {
+    cycleFrame++;
+    wt += rate * dt;
+    ct += crate * dt;
+    if (cycleFrame >= cycleFrames) {
+      cycleFrame = 0;
+      rate = sgn() * rand(0.7, 1.3) * SPEED;          // rates only, phases continue
+      crate = sgn() * rand(1.0, 1.6) * SPEED;
+    }
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    for (let p = 0; p < N; p++) {
+      const L = leaves[p];
+      const sl = SLOTS[L.top % SLOTS.length];
+      const s = Math.sin(TWO_PI * WAVE_K * (p / N) + phase0 - wt);
+      let inset = cmin * (INSET_BASE + INSET_AMP * s);
+      // Plus centre leaves: a pulse on their own inset, independent of the travelling
+      // wave. The five centres sit at phases spaced 2pi/5 apart, so their linear and
+      // squared area terms cancel exactly (sum of sin and sin^2 over 5 even phases).
+      if (L.sub === 0) inset = cmin * (INSET_BASE + INSET_AMP * 0.5 * Math.sin(CENTRE_PHASE + ct + TWO_PI * L.top / 5));
+      const light = L.sub === 0 ? 70 : LIGHT_SUB[L.sub];
+      ctx.fillStyle = `hsl(${sl.h}, ${sl.s}%, ${light}%)`;
+      ctx.fillRect(L.x + inset, L.y + inset, cw - 2 * inset, ch - 2 * inset);
+    }
+    window.currentFrame++;
+  }
+
+  window.advanceFrame = function () { renderFrame(); };
+  window.advanceFrames = function (n) { for (let i = 0; i < n; i++) renderFrame(); };
+  window.READY = true;
+})();
+</script>
+</body>
+</html>
