@@ -2109,5 +2109,16 @@
     "seedsVerified": "CLI gate on seed 12345 only (pass). Full 16-seed battery not run.",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-20",
+    "inspirationSource": "WebSearch (2026-12-20), category: traditional textile/tiling/ornament tradition from a randomly chosen culture (least recent use). Zellige (Moroccan zellij) star-and-cross tile construction: tiles hand-cut into 8-point stars, crosses, octagons and squares that fit together, built on the 4.8.8 octagon-square tiling. Sources (search snippets only; Wikipedia blocked here): https://en.wikipedia.org/wiki/Zellij, https://www.houseofanouar.com/blogs/news/zellige-tile-patterns-sacred-geometry, https://mymoroccantile.com/products/star-and-cross-moroccan-zellij-tile",
+    "idea": "4.8.8 octagon-square tiling with an 8-point star inset in each octagon (notches on the edge midpoints), luma-equal tile colours, black grout. Star notch radius on a slow-enveloped spatial breathing wave, re-centred each frame so total visible star area is exactly constant; star twist on a rank-phased oscillating wave.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Failed the composition-evolution gate (compositionDrift) on most seeds. Build reached the luma/motion gates: avgSat 82-86, peakNearWhiteFrac 0, unitMotionNonRigidFrac 1.0, fastMotion 8-17 vs floors 6.7-8.0 once rates were raised. Brightness trend was fixed by re-centring visible star area each frame. compositionDrift stayed at 0.008-0.017 across seeds (need 0.015) on five rounds: rank-phased breathing, spatial-phased breathing, a rank-phased twist wave, and a slow amplitude envelope. The breathing band and twist are statistically stationary over a periodic lattice, and the descriptor does not register them; a coverage-exact tiling reads as frozen. Pass 4/10 seeds on the last measured design. Rendered frames looked bold and vivid (checked at seeds 1, 3, 7), so the failure is the gate, not the look. Not shipped; the engine file was not committed.",
+    "seedsVerified": "seeds 1-10 + 12345 (partial battery, 4 rounds); CLI validate.js not run to completion",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
