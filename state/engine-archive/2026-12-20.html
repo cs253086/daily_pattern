@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="pattern-name" content="Aurora Borealis Ridge">
+    <title>Aurora Borealis Ridge Screensaver</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            background: #000000;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        // --- Mulberry32 PRNG ---
+        function mulberry32(a) {
+            return function() {
+                let t = a += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        // --- URL Parameters ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const seed = parseInt(urlParams.get('seed')) || 20261220;
+        const width = parseInt(urlParams.get('width')) || 1920;
+        const height = parseInt(urlParams.get('height')) || 1080;
+        const fps = parseInt(urlParams.get('fps')) || 24;
+        const duration = parseFloat(urlParams.get('duration')) || 3600;
+        const speed = parseFloat(urlParams.get('speed')) || 1.0;
+
+        const rng = mulberry32(seed);
+
+        // --- Canvas Setup ---
+        const canvas = document.getElementById('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // --- Global State & Exports ---
+        window.currentFrame = 0;
+        window.TOTAL_FRAMES = Math.round(duration * fps);
+        window.READY = false;
+
+        // --- Scene Parameters Derived from Seed ---
+        // Inspired by arctic night, deep blues, vibrant green auroras, dark mountainous ridges, and a lantern light beam.
+        const numRidges = 4;
+        const ridges = [];
+        for (let i = 0; i < numRidges; i++) {
+            const points = [];
+            const segments = 12;
+            let currentY = height * (0.55 + i * 0.12);
+            for (let j = 0; j <= segments; j++) {
+                let x = (j / segments) * width;
+                let y = currentY + (rng() - 0.5) * 80;
+                points.push({ x, y, baseY: y, speed: 0.2 + rng() * 0.5, phase: rng() * Math.PI * 2 });
+            }
+            ridges.push(points);
+        }
+
+        // Aurora curtain bands (flowing waves of green/cyan/blue)
+        const numAuroras = 6;
+        const auroras = [];
+        for (let i = 0; i < numAuroras; i++) {
+            auroras.push({
+                yBase: height * (0.15 + i * 0.08),
+                amplitude: 60 + rng() * 100,
+                frequency: 0.001 + rng() * 0.002,
+                speed: (0.4 + rng() * 0.8) * (rng() > 0.5 ? 1 : -1),
+                phase: rng() * Math.PI * 2,
+                hue: 130 + rng() * 60, // Green to cyan range (130-190)
+                alpha: 0.12 + rng() * 0.15,
+                thickness: 80 + rng() * 150
+            });
+        }
+
+        // Stars field
+        const numStars = 250;
+        const stars = [];
+        for (let i = 0; i < numStars; i++) {
+            stars.push({
+                x: rng() * width,
+                y: rng() * (height * 0.6),
+                size: 0.8 + rng() * 2.2,
+                twinkleSpeed: 1 + rng() * 3,
+                twinklePhase: rng() * Math.PI * 2,
+                brightness: 0.4 + rng() * 0.6
+            });
+        }
+
+        // Lantern / Campfire position and beam
+        const lantern = {
+            x: width * 0.35,
+            y: height * 0.82,
+            beamAngle: -0.65, // pointing up-right toward the sky
+            pulseSpeed: 2.5,
+            pulsePhase: rng() * Math.PI * 2
+        };
+
+        // Evolving composition parameters
+        let globalTime = 0;
+
+        // --- Render Frame Function ---
+        function renderFrame(dt) {
+            globalTime += dt * speed;
+
+            // 1. Clear background completely to black (No accumulation, zero whiteout risk)
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, width, height);
+
+            // 2. Draw Stars (Twinkling)
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars.id ? stars[i] : stars[i]; // safe reference
+                const alpha = s.brightness * (0.5 + 0.5 * Math.sin(globalTime * s.twinkleSpeed + s.twinklePhase));
+                ctx.fillStyle = `rgba(200, 220, 255, ${Math.max(0.1, Math.min(1.0, alpha))})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Draw Aurora Curtains (Glowing atmospheric bands with additive blending pass)
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < auroras.length; i++) {
+                const a = auroras[i];
+                const currentPhase = a.phase + globalTime * a.speed * 0.5;
+
+                // Create flowing ribbon paths
+                ctx.beginPath();
+                let startX = -100;
+                let startY = a.yBase + Math.sin(startX * a.frequency + currentPhase) * a.amplitude;
+                ctx.moveTo(startX, startY);
+
+                for (let x = -100; x <= width + 100; x += 40) {
+                    let y = a.yBase + Math.sin(x * a.frequency + currentPhase) * a.amplitude 
+                                    + Math.cos(x * a.frequency * 0.5 - currentPhase * 0.7) * (a.amplitude * 0.5);
+                    ctx.lineTo(x, y);
+                }
+
+                ctx.lineTo(width + 100, height);
+                ctx.lineTo(-100, height);
+                ctx.closePath();
+
+                // Luminous gradient for aurora curtain
+                const grad = ctx.createLinearGradient(0, a.yBase - a.thickness, 0, a.yBase + a.thickness);
+                // Keep lightness in range 35-70%, saturation 75-100%
+                grad.addColorStop(0, `hsla(${a.hue}, 90%, 55%, 0)`);
+                grad.addColorStop(0.5, `hsla(${a.hue}, 95%, 50%, ${a.alpha})`);
+                grad.addColorStop(1, `hsla(${a.hue + 20}, 90%, 40%, 0)`);
+
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 4. Draw Lantern Light Beam (Cone illuminating sky / auroras)
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const pulse = 1.0 + 0.08 * Math.sin(globalTime * lantern.pulseSpeed + lantern.pulsePhase);
+            const beamLength = width * 1.2;
+            const beamSpread = 0.35 * pulse;
+
+            const tipX = lantern.x + Math.cos(lantern.beamAngle) * beamLength;
+            const tipY = lantern.y + Math.sin(lantern.beamAngle) * beamLength;
+
+            const beamGrad = ctx.createRadialGradient(lantern.x, lantern.y, 10, lantern.x, lantern.y, beamLength);
+            beamGrad.addColorStop(0, 'rgba(150, 220, 255, 0.45)');
+            beamGrad.addColorStop(0.3, 'rgba(100, 180, 255, 0.15)');
+            beamGrad.addColorStop(1, 'rgba(50, 100, 200, 0)');
+
+            ctx.beginPath();
+            ctx.moveTo(lantern.x, lantern.y);
+            ctx.lineTo(tipX - Math.sin(lantern.beamAngle) * beamLength * beamSpread, tipY + Math.cos(lantern.beamAngle) * beamLength * beamSpread);
+            ctx.lineTo(tipX + Math.sin(lantern.beamAngle) * beamLength * beamSpread, tipY - Math.cos(lantern.beamAngle) * beamLength * beamSpread);
+            ctx.closePath();
+            ctx.fillStyle = beamGrad;
+            ctx.fill();
+            ctx.restore();
+
+            // 5. Draw Mountain Ridges (Layered silhouette landscape with rim lighting)
+            for (let i = 0; i < ridges.length; i++) {
+                const rPoints = ridges[i];
+                const depthFactor = (i + 1) / ridges.length; // 0.25 to 1.0
+
+                ctx.beginPath();
+                ctx.moveTo(0, height);
+                for (let j = 0; j < rPoints.length; j++) {
+                    const p = rPoints[j];
+                    // Subtle individual point motion (unit-level dynamics)
+                    const waveY = p.baseY + Math.sin(globalTime * p.speed + p.phase) * 12;
+                    ctx.lineTo(p.x, waveY);
+                }
+                ctx.lineTo(width, height);
+                ctx.closePath();
+
+                // Dark rich fill for mountain mass (saturation & lightness controlled)
+                const baseHue = 215 + i * 8;
+                const lightness = 12 + i * 6; // Deep dark shades
+                ctx.fillStyle = `hsl(${baseHue}, 80%, ${lightness}%)`;
+                ctx.fill();
+
+                // Glowing rim/crest line on top of each ridge
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.beginPath();
+                for (let j = 0; j < rPoints.length; j++) {
+                    const p = rPoints[j];
+                    const waveY = p.baseY + Math.sin(globalTime * p.speed + p.phase) * 12;
+                    if (j === 0) ctx.moveTo(p.x, waveY);
+                    else ctx.lineTo(p.x, waveY);
+                }
+                // Glow underlay stroke
+                ctx.strokeStyle = `hsla(${baseHue + 30}, 90%, 55%, 0.2)`;
+                ctx.lineWidth = 6;
+                ctx.stroke();
+
+                // Sharp bright core stroke
+                ctx.strokeStyle = `hsla(${baseHue + 30}, 95%, 65%, 0.85)`;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 6. Draw Foreground Figure and Lantern Glow
+            ctx.save();
+            // Lantern point source glow
+            ctx.globalCompositeOperation = 'lighter';
+            const lanternGlow = ctx.createRadialGradient(lantern.x, lantern.y, 2, lantern.x, lantern.y, 40);
+            lanternGlow.addColorStop(0, 'rgba(255, 240, 200, 0.9)');
+            lanternGlow.addColorStop(0.5, 'rgba(100, 200, 255, 0.3)');
+            lanternGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = lanternGlow;
+            ctx.beginPath();
+            ctx.arc(lantern.x, lantern.y, 40, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Silhouette of person holding lantern standing on ground
+            ctx.fillStyle = '#050a12';
+            ctx.beginPath();
+            // Simple elegant silhouette: body + head + arm holding lantern
+            const figX = lantern.x - 8;
+            const figY = lantern.y - 15;
+            ctx.ellipse(figX + 4, figY - 20, 6, 8, 0, 0, Math.PI * 2); // head
+            ctx.rect(figX, figY - 12, 10, 25); // torso
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // --- Required Engine Interface ---
+        window.advanceFrame = function() {
+            const dt = 1 / fps;
+            renderFrame(dt);
+            window.currentFrame++;
+        };
+
+        window.advanceFrames = function(n) {
+            for (let i = 0; i < n; i++) {
+                window.advanceFrame();
+            }
+        };
+
+        // --- Initialization ---
+        // Ensure exact property assignment as required by contract
+        window.TOTAL_FRAMES = Math.round(duration * fps);
+        window.currentFrame = 0;
+
+        // Perform initial render to populate canvas before ready
+        renderFrame(0);
+
+        window.READY = true;
+    </script>
+</body>
+</html>
