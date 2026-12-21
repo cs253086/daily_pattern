@@ -2120,5 +2120,16 @@
     "seedsVerified": "seeds 1-10 + 12345 (partial battery, 4 rounds); CLI validate.js not run to completion",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-21",
+    "inspirationSource": "WebSearch (2026-12-21), category: random natural structure. Leaf venation under Murray's law: a parent vein of radius r splits into daughters with r^3 = r1^3 + r2^3 (flow-optimal branching). Sources (search snippets only): https://pmc.ncbi.nlm.nih.gov/articles/PMC3877374/ (leaf vein geometry, Murray's law vs area-preserving branching), https://arxiv.org/pdf/2410.24009 (full-scale leaf venation networks). Popular-format check (same day): no verified uncovered loop format.",
+    "idea": "Murray-law vein fans: a full-width row of binary root fans, each branch split by an asymmetric cube-root radius rule, drawn as tapered filled quads with sway and zero-sum width breathing. Built as engines/manual/murrayfans.html (scratch copy removed, not shipped).",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Novelty gate failed: nearest neighbour lightstreams at 0.574, below the 0.60 minimum. The rendered frames (seed 20261221, 1280x720, 520 frames) are vivid and full-frame, but read as a row of recursive trees on black, the same archetype as dendrite.html, which the colour-blind descriptor confirms. A redesign would need a different archetype (for example a reticulate loop network), which was beyond this attempt. CLI validator on seed 12345 passed (projectedRise -4.8, compositionDrift 0.036, unitMotionNonRigidFrac 1.0, fastMotion 44.5 vs floor 8.6, avgMsPerFrame 6.7). The 15-seed battery was not run because the novelty gate failed first.",
+    "seedsVerified": "12345 (CLI validator only)",
+    "nearestNeighbour": "lightstreams",
+    "nearestDistance": 0.574
   }
 ]
