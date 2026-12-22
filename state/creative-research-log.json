@@ -2131,5 +2131,16 @@
     "seedsVerified": "12345 (CLI validator only)",
     "nearestNeighbour": "lightstreams",
     "nearestDistance": 0.574
+  },
+  {
+    "date": "2026-12-22",
+    "inspirationSource": "WebSearch (2026-12-22), category: random architectural or typographic movement (open search after a De Stijl/Bauhaus/Constructivism search returned only grid-theory material already covered by mondrian.html). Gothic rose-window tracery built by compass and straightedge: a ring of equal oculi tangent to the outer circle and to their neighbours, radius R*sin(pi/n)/(1+sin(pi/n)), with a nested ring inside. Sources (search snippets only): https://github.com/evoluteur/rose-window-maker (oculi and foil formulas), https://design.tutsplus.com/tutorials/geometric-design-the-north-rose-window-in-chartres--cms-24470, https://www.academia.edu/1299433/Generative_parametric_design_of_gothic_window_tracery (Purnomo 2004).",
+    "idea": "Rose window tracery as a stained-glass field: outer ring of 12 oculi tangent to the outer circle and each other, inner ring of 6 offset into the cusps, a centre disc; glass pieces luma-equalised, a dark complementary backdrop in the spandrels, black lead outlines; counter-rotating rings plus a rank-phased zero-sum radius breathing wave (doylespiral technique). Built as a single centred rose at 0.47*min(W,H).",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Two gates failed on the measured design, so no engine file was committed. (1) Visual: the rose is one centred disc of about 19 circles on black, roughly 40% of the 16:9 frame. It reads as a bead cluster, not tracery, and it conflicts with the 2026-11-20 full-and-flourishing rule (black only as deliberate negative space, never a sparse thin-element frame). The first version, with no backdrop, looked like scattered bubbles on black. The filled version went through two colour rounds: the luma-equalised olive spandrels were ugly, and a dark complementary backdrop helped only partly. (2) Novelty: the filled olive-backdrop version measured 0.647 against radiolarian (next hankin 0.659, auto-2026-08-15-spirograph 0.698), a thin pass. The final dark-backdrop variant was not re-measured. Filling the frame would need a hex field of roses, which is a circle-packing field like temari, diatomlattice and kuramotochimera, so the novelty margin would likely fall below 0.60. Stopped after four design rounds, per the one-attempt rule.",
+    "seedsVerified": "none (validateEngine battery not run; the visual and novelty gates failed first). Renders looked at for seed 1 at 1280x720, frame 300.",
+    "nearestNeighbour": "radiolarian",
+    "nearestDistance": 0.647
   }
 ]
