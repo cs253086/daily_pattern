@@ -2142,5 +2142,16 @@
     "seedsVerified": "none (validateEngine battery not run; the visual and novelty gates failed first). Renders looked at for seed 1 at 1280x720, frame 300.",
     "nearestNeighbour": "radiolarian",
     "nearestDistance": 0.647
+  },
+  {
+    "date": "2026-12-23",
+    "inspirationSource": "WebSearch (2026-12-23), category: obscure mathematical object / physical phenomenon. Lozenge (rhombus) tilings of a hexagon and boxed plane partitions: the three rhombus orientations are the visible faces of a stack of unit cubes in a box viewed along the body diagonal; random tilings show the arctic-circle phenomenon. Sources: https://arxiv.org/html/math.CO/9801059 (Cohn, Larsen, Propp, The Shape of a Typical Boxed Plane Partition); https://www.stat.berkeley.edu/~vadicgor/Random_tilings.pdf (Gorin, lectures on random lozenge tilings). Earlier in the same session, a search on Newton's rings (https://www.schoolphysics.co.uk/age16-19/Wave%20properties/Interference/text/Newton's_rings/index.html) and the Miura-ori fold (https://en.wikipedia.org/wiki/Miura_fold) were looked at and set aside: Newton's rings is a centred ring set that overlaps the pool's circular engines, and the Miura-ori needed a 3D kinematic derivation that was not available in a verified closed form.",
+    "idea": "Tumbling-cube lozenge tilings: each box is a random plane partition evolved by Glauber flips (q^volume weighting breathes slowly so the frozen corners expand and contract), projected along the body diagonal so every visible face is a unit rhombus tiling the hexagon. Each orientation has exactly N*N faces, so the counts are fixed and per-orientation luma levels (205/138/78, lit-cube shading) keep mean brightness constant. A zero-sum light sweep over face locations gives unit-level motion.",
+    "engineName": "lozenge",
+    "outcome": "shipped",
+    "reason": "Validator 16/16 (seeds 1-15 plus 12345); CLI ok on 12345. Novelty 0.670 vs reactiondiffusion after one structural redesign (first layout of 3x2 small boxes, N=7, measured 0.579 vs foamcoarsen, a fail; two large boxes, N=10, passed). Popular-format research (WebSearch, 2026-12-23): the loop channels named (tunnels, topographic contour loops, checkerboard tunnels, fractal flow, mandala loops) are all covered by existing engines (tunnel, topomap, hypnospiral, kaleidoscope), so no popular-format engine was built; no view or subscriber counts were available. Not a skip: the research routine's popular-format step was run, and it found nothing uncovered.",
+    "seedsVerified": "1-15 plus 12345 (16/16 pass); CLI default 12345 ok",
+    "nearestNeighbour": "reactiondiffusion",
+    "nearestDistance": 0.67
   }
 ]

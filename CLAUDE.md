@@ -9733,6 +9733,31 @@ A clean pass above the 0.60 threshold, reached on the first composition.
 
 `ENGINE_SUBJECTS`: `vicsekcross: 'Vicsek Cross Fractal'` in `src/metadata.js`.
 
+## Lozenge tumbling-cube engine (`lozenge.html`) — 2026-12-23
+
+Daily creative-research routine. Category was "obscure mathematical object / physical phenomenon". A WebSearch on lozenge tilings surfaced the correspondence between a rhombus (lozenge) tiling of a hexagon and a boxed plane partition: a stack of unit cubes in an N x N x N box, viewed along the body diagonal, shows exactly three rhombus orientations (the tumbling-cube illusion). Random lozenge tilings of a large hexagon show the arctic-circle phenomenon, with frozen corners and a liquid centre. Sources (search snippets): https://arxiv.org/html/math.CO/9801059 (Cohn, Larsen and Propp, "The Shape of a Typical Boxed Plane Partition"), https://www.stat.berkeley.edu/~vadicgor/Random_tilings.pdf (Gorin, lectures on random lozenge tilings). Honest note on the pick: the Miura-ori fold was looked at first and set aside, since its exact 3D kinematics would have needed a long derivation, not a verified closed form. The lozenge idea came from that search.
+
+**What it is**: a plane partition pi(x,y) in [0,N]^2, non-increasing in x and y, evolved by Glauber flips. A flip raises or lowers one column by one if monotonicity allows it. Each box is projected along (1,1,1), an exact isometric map, so every visible face is a unit rhombus and the faces tile the hexagon. Each box has exactly N*N faces of each orientation, so the counts are fixed. Two boxes are drawn side by side (N = 10). Pixel checks: the rhombi tile the hexagon with no gaps or overlaps (area equals 3N^2 times the rhombus area, zero multi-covered sample points).
+
+**Brightness, by construction**: the number of faces in each orientation is fixed at N^2, so with a fixed luma per orientation the mean luma does not depend on the arrangement. The three orientations take luma levels 205, 138 and 78, like a lit cube (top bright, one side mid, one side dark). Equal luma would make a flip invisible to a luma diff: the herringbone lesson, hit again on the first battery (fastMotion 4-6 against floors of about 7).
+
+**Composition evolution**: the volume weight q = exp(beta) changes the chain's stationary law (q^volume, Cohn-Kenyon-Propp). An up-flip is accepted with min(1,q), a down-flip with min(1,1/q). beta breathes on a slow sine with its own phase per box, so the frozen corners expand and contract. This is the source of compositionDrift. The number of cubes changes with q, but the lozenge counts do not, so luma stays fixed. A first version with no q-breathing and cycle resets failed compositionDrift at 0.0125 (need 0.015): a random tiling is statistically stationary, and the reset to the empty room did not change the descriptor enough.
+
+**Unit-level motion**: a light sweep modulates each face's lightness by a travelling wave over its location index. Each orientation has one face per location, so the wave sums to zero over locations (integer K), and the mean luma is unchanged. Lit faces shimmer in turn, which is the non-rigid signal. Flips add more change, but at 4N^2 per frame fastMotion stayed at 4-7 against floors of about 7; at 10N^2 plus the sweep it passes.
+
+**Bugs and iterations, found by rendering and by the gates**:
+1. The first render had three hues that were too close (pinks and oranges), so the boxes read as one colour. Hues are now 120 degrees apart, with luma-equal lightness.
+2. The first validator run failed compositionDrift (see above). The q-breathing fixed it.
+3. A ReferenceError (sgn/rand missing from a copy-paste helper set) showed only as READY never becoming true, found from the validator's page-error report.
+4. Novelty, first layout (3 x 2 small hexagons, N=7): nearest neighbour `foamcoarsen` at **0.579**, a fail. A structural change (two large hexagons, N=10, 2 x 1) moved it to **0.679** against `reactiondiffusion`. The cached pool vectors were reused for the redesign comparison, so only the candidate was refreshed.
+
+**Verified** (final file): `node src/validate.js engines/manual/lozenge.html` returns ok on seed 12345 (avgSat 78.3, projectedRise 2.7, compositionDrift 0.0238, unitMotionNonRigidFrac 1.0, fastMotion 9.05 vs floor 8.18, avgMsPerFrame 19.7). The 16-seed battery (seeds 1-15 plus 12345) passes 16/16: avgSat 68.4-78.3 (vs 22), peakNearWhiteFrac 0, projectedRise -8.9 to +4.9 (vs 50), compositionDrift 0.0212-0.0307 (vs 0.015, seed 1 the thinnest), unitMotionNonRigidFrac 1.0 on every seed, fastMotion 9.9-14.0 against floors of 8.1-8.6 (seed 4 the thinnest, 9.88 vs 8.52), avgMsPerFrame 17-22. Frames were rendered and looked at (seed 7, frame 783, and the earlier 3 x 2 layout at several fractions): crisp, saturated lozenge tilings with clear black edges, the arctic frozen corners visible in the sparser box, and no whiteout.
+
+**Novelty gate**: measured against all 134 files in `engines/manual/` (pool fingerprinted fresh on seeds 1 and 7, frames 200/600/1000; the committed cache was not updated; the candidate's vector was refreshed against the cached pool vectors for the redesign comparison). Nearest neighbour is `reactiondiffusion` at distance **0.670** (next `foamcoarsen` 0.706, `auto-2026-10-01-nasa-science` 0.715, `auto-2026-10-24-nasa-science` 0.759). A clean pass above the 0.60 threshold, reached after one composition-level redesign.
+
+`ENGINE_SUBJECTS`: `lozenge: 'Lozenge Tumbling Cubes'` in `src/metadata.js`.
+
+
 ## Known constraints / gotchas
 
 - **YouTube channel verification is required** for the 1-hour long video to

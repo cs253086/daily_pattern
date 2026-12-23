@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lozenge Tumbling Cubes — headless engine</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Curated GEOMETRIC engine, inspired by a random web find (today's
+// creative-research routine, category "obscure mathematical object / physical
+// phenomenon"). A WebSearch on lozenge tilings surfaced the correspondence
+// between a lozenge (rhombus) tiling of a hexagon and a boxed plane partition:
+// a stack of unit cubes inside an N x N x N box, viewed along the body
+// diagonal, shows exactly three rhombus orientations, the "tumbling cube"
+// illusion. Random lozenge tilings of a large hexagon show the arctic-circle
+// phenomenon: frozen corners and a liquid centre (Cohn, Larsen and Propp,
+// "The Shape of a Typical Boxed Plane Partition", arXiv math/9801059;
+// Gorin, "Lectures on random lozenge tilings", stat.berkeley.edu). Sources
+// (search snippets): https://arxiv.org/html/math.CO/9801059,
+// https://www.stat.berkeley.edu/~vadicgor/Random_tilings.pdf.
+//
+// A genuinely different construction PRINCIPLE from the rest of the pool: the
+// generative object is a RANDOM PLANE PARTITION evolved by local Glauber
+// flips. Each flip adds or removes one cube at a corner of the stack, and the
+// picture is the exact lozenge tiling of the box's visible surface. No other
+// engine here evolves a discrete 3D configuration and projects it to an exact
+// tiling (tessellation, quasicrystal and voronoimosaic are fixed partitions;
+// solids3d / lattice3d / torusrings3d are lit meshes).
+//
+// EXACT COUNTS: the number of +x, +y and +z faces in any state equals N*N for
+// each orientation (every row of the box has exactly one exposed face of each
+// direction, since heights are monotone). Every lozenge is the same
+// unit-edge rhombus, so the total stroke length is also constant. With three
+// equal-luma colours, the mean brightness is constant by construction, and
+// flips move area between faces without any brightness trend.
+//
+// MOTION: each Glauber flip changes one column's height, which re-routes a
+// few lozenges at once. Every box's volume weight q breathes on its own slow
+// sine, so its liquid region and frozen corners expand and contract at
+// different times. Local flips keep the motion non-rigid.
+//
+// Headless contract (see src/render.js):
+//   URL params : seed, palette, colors, width, height, fps, duration, speed, density, cycleSec
+//   window     : READY, TOTAL_FRAMES, currentFrame, advanceFrame(), advanceFrames(n)
+// Deterministic Mulberry32, no rAF.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const intP = (k, d) => { const v = parseInt(params.get(k), 10); return Number.isFinite(v) ? v : d; };
+  const fltP = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };
+
+  const W = intP('width', 1920);
+  const H = intP('height', 1080);
+  const FPS = Math.max(1, intP('fps', 24));
+  const DURATION = Math.max(1, fltP('duration', 3600));
+  const SEED = intP('seed', 1);
+  const SPEED = fltP('speed', 1);
+  const CYCLE_SEC = fltP('cycleSec', 43.5);
+  const dt = 1 / FPS;
+
+  const canvas = document.getElementById('c');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  let rsx = (SEED >>> 0) || 1;
+  function rng() {
+    rsx |= 0; rsx = (rsx + 0x6D2B79F5) | 0;
+    let t = Math.imul(rsx ^ (rsx >>> 15), 1 | rsx);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // Burn 4 draws first: Mulberry32's first outputs for small consecutive seeds
+  // are correlated (pendulumwave.html / spinbounce.html fix).
+  for (let i = 0; i < 4; i++) rng();
+  const rand = (a, b) => a + rng() * (b - a);
+  const sgn = () => (rng() < 0.5 ? -1 : 1);
+  const randInt = (a, b) => a + Math.floor(rng() * (b - a + 1));
+
+  const paletteNames = ['aurora', 'ember', 'ocean', 'neon', 'sunset', 'ice', 'gold'];
+  // Hue sets per palette (copied from brickbond.html / the house palette table).
+  const palettes = {
+    aurora: [[140, 90], [190, 88], [230, 82], [280, 78], [320, 70]],
+    ember:  [[10, 95], [345, 90], [320, 82], [355, 95], [300, 80]],
+    ocean:  [[185, 92], [205, 90], [225, 85], [250, 75], [270, 68]],
+    neon:   [[0, 95], [165, 88], [144, 88], [216, 92], [288, 94]],
+    sunset: [[10, 95], [330, 88], [280, 75], [355, 90], [190, 70]],
+    ice:    [[185, 88], [205, 84], [225, 80], [250, 76], [270, 72]],
+    gold:   [[20, 92], [350, 85], [300, 80], [160, 85], [240, 85]],
+  };
+  function parseColors() {
+    const raw = params.get('colors');
+    if (!raw) return null;
+    const out = raw.split(';').map((t) => t.split(',').map(Number)).filter((a) => a.length === 3 && a.every(Number.isFinite));
+    return out.length >= 2 ? out.map((c) => [c[0], c[1]]) : null;
+  }
+  function resolvePalette() {
+    const raw = params.get('palette');
+    if (raw && palettes[raw]) return raw;
+    if (raw !== null && raw !== '') { const i = parseInt(raw, 10); if (Number.isFinite(i)) return paletteNames[((i % 7) + 7) % 7]; }
+    return paletteNames[SEED % paletteNames.length];
+  }
+  const HUES = parseColors() || palettes[resolvePalette()];
+
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    const k = (n) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return [255 * f(0), 255 * f(8), 255 * f(4)];
+  }
+  function lumaOf(h, s, l) {
+    const [r, g, b] = hslToRgb(h, s, l);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function lightnessForLuma(h, s, target) {
+    let lo = 10, hi = 95;
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2;
+      if (lumaOf(h, s, mid) < target) lo = mid; else hi = mid;
+    }
+    return Math.max(15, Math.min(90, (lo + hi) / 2));
+  }
+
+  // ---- Geometry ----
+  const N = 10;                  // box side (cubes); each box has 3*N*N = 147 lozenges
+  const BOX_COLS = 2, BOX_ROWS = 1;
+  const CELL_W = W / BOX_COLS, CELL_H = H / BOX_ROWS;
+  // Projected hexagon height is 2N*S (plus margin): fit each box to its cell.
+  const S = Math.min(CELL_W / (N * Math.sqrt(3) * 1.05), CELL_H / (2 * N * 1.12));
+  const SQ = Math.sqrt(3) / 2;
+
+  const nHue = HUES.length;
+
+  // Three orientations per box take hues 120 degrees apart, so the three
+  // rhombus families never read as one colour. The base hue comes from the
+  // palette and rotates per box; saturation is the palette's, clamped vivid.
+  // Each orientation gets its own luma level, like a lit cube: top bright, one
+  // side mid, the other dark. The counts of each orientation are fixed (N*N
+  // each), so the mean luma is constant no matter how the cubes are arranged.
+  // Equal luma would make a flip invisible to a luma diff (herringbone lesson).
+  const LUMAS = [205, 138, 78];
+  // Per orientation: hue, saturation and the base lightness that gives the
+  // target luma. The live colour is modulated per face (see faceFill).
+  const hueTriple = (h0, sat) => {
+    const mk = (h, target) => {
+      const hh = ((h % 360) + 360) % 360;
+      return { h: hh, s: sat, L: lightnessForLuma(hh, sat, target) };
+    };
+    return [mk(h0, LUMAS[0]), mk(h0 + 120, LUMAS[1]), mk(h0 + 240, LUMAS[2])];
+  };
+  const start0 = SEED % nHue;
+  const boxes = [];
+  for (let r = 0; r < BOX_ROWS; r++) {
+    for (let c = 0; c < BOX_COLS; c++) {
+      const idx = boxes.length;
+      const [h0, s0] = HUES[(start0 + idx) % nHue];
+      const sat = Math.max(84, Math.min(96, s0));
+      const [t, l, rt] = hueTriple(h0, sat);
+      boxes.push({
+        cx: (c + 0.5) * CELL_W,
+        cy: (r + 0.5) * CELL_H,
+        // Heights pi(x,y) in [0,N]: non-increasing in x and in y.
+        P: new Int32Array(N * N),
+        phase: idx * 1.7 + 0.5,
+        ori: [t, l, rt],
+        K: randInt(2, 3),                  // whole light waves across the box
+        omega: sgn() * rand(0.8, 1.2) * SPEED,  // light sweep rate (rad/s)
+      });
+    }
+  }
+
+  // Project (x,y,z) along the body diagonal (1,1,1): an exact isometric map,
+  // so every lozenge is a unit rhombus and the faces tile the hexagon.
+  function proj(bx, x, y, z) {
+    return [bx.cx + (x - y) * SQ * S, bx.cy + ((x + y) * 0.5 - z) * S];
+  }
+  function poly(bx, pts, fill) {
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const [px, py] = proj(bx, pts[i][0], pts[i][1], pts[i][2]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // ---- Glauber flips on the plane partition ----
+  // A flip at (x,y) raises or lowers the height by one if monotonicity holds:
+  // raise needs pi+1 <= min(pi(x-1,y), pi(x,y-1)); lower needs pi-1 >= max(pi(x+1,y), pi(x,y+1)).
+  // Each allowed move is applied with equal chance, so the chain is symmetric
+  // and its stationary law is uniform over plane partitions in the box.
+  function upBound(P, x, y) {
+    const a = x > 0 ? P[(x - 1) * N + y] : N;
+    const b = y > 0 ? P[x * N + y - 1] : N;
+    return Math.min(a, b);
+  }
+  function lowBound(P, x, y) {
+    const a = x < N - 1 ? P[(x + 1) * N + y] : 0;
+    const b = y < N - 1 ? P[x * N + y + 1] : 0;
+    return Math.max(a, b);
+  }
+  // Volume weighting q = exp(beta): an up-flip is accepted with min(1,q) and a
+  // down-flip with min(1,1/q). This is the q^volume boxed-plane-partition model
+  // (Cohn, Kenyon, Propp). The number of cubes changes with q, but the number of
+  // lozenges of each orientation is always N*N, so brightness stays constant
+  // while the arctic region grows and shrinks.
+  function flip(P, q) {
+    const x = randInt(0, N - 1), y = randInt(0, N - 1);
+    const v = P[x * N + y];
+    if (rng() < 0.5) {
+      if (v < N && v + 1 <= upBound(P, x, y) && rng() < Math.min(1, q)) P[x * N + y] = v + 1;
+    } else {
+      if (v > 0 && v - 1 >= lowBound(P, x, y) && rng() < Math.min(1, 1 / q)) P[x * N + y] = v - 1;
+    }
+  }
+  const FLIPS_PER_FRAME = Math.max(1, Math.round(10 * N * N * SPEED));
+
+  // Draw one box: one rhombus per exposed face. Exactly N*N of each orientation.
+  // Light sweep: each face's lightness is modulated by a travelling wave over
+  // its location index. Each orientation has exactly one face per location, so
+  // the wave sums to zero over locations (integer K): the mean luma is
+  // unchanged while lit faces shimmer in turn. This is the unit-level motion.
+  const LIGHT_AMP = 0.28;
+  const TAU = 2 * Math.PI;
+  const ORI_PHASE = [0, TAU / 3, 2 * TAU / 3];
+  function faceFill(bx, o, i, t) {
+    const o3 = bx.ori[o];
+    const w = Math.cos(TAU * bx.K * i / (N * N) - bx.omega * t + ORI_PHASE[o]);
+    const L = Math.max(12, Math.min(92, o3.L * (1 + LIGHT_AMP * w)));
+    return `hsl(${o3.h.toFixed(1)}, ${o3.s}%, ${L.toFixed(2)}%)`;
+  }
+
+  function drawBox(bx, t) {
+    const P = bx.P;
+    // top (+z) faces: one per column, at height pi(x,y)
+    for (let x = 0; x < N; x++) {
+      for (let y = 0; y < N; y++) {
+        const p = P[x * N + y];
+        poly(bx, [[x, y, p], [x + 1, y, p], [x + 1, y + 1, p], [x, y + 1, p]], faceFill(bx, 0, x * N + y, t));
+      }
+    }
+    // +x faces: for each (y,z) row, the first empty cell along x (or the open front)
+    for (let y = 0; y < N; y++) {
+      for (let z = 0; z < N; z++) {
+        let t = N;
+        for (let x = 0; x < N; x++) { if (z >= P[x * N + y]) { t = x; break; } }
+        poly(bx, [[t, y, z], [t, y + 1, z], [t, y + 1, z + 1], [t, y, z + 1]], faceFill(bx, 1, y * N + z, t));
+      }
+    }
+    // +y faces: for each (x,z) row, the first empty cell along y (or the open front)
+    for (let x = 0; x < N; x++) {
+      for (let z = 0; z < N; z++) {
+        let t = N;
+        for (let y = 0; y < N; y++) { if (z >= P[x * N + y]) { t = y; break; } }
+        poly(bx, [[x, t, z], [x + 1, t, z], [x + 1, t, z + 1], [x, t, z + 1]], faceFill(bx, 2, x * N + z, t));
+      }
+    }
+  }
+
+  // Each box's volume weight breathes on its own slow sine (own phase), so the
+  // frozen corners of every box expand and contract at different times. The
+  // period is twice cycleSec. beta is bounded, so the chain never runs away.
+  const BETA_AMP = 1.3;
+  const QPERIOD = 2 * CYCLE_SEC;
+  let frameIdx = 0;
+
+  window.READY = false;
+  window.TOTAL_FRAMES = Math.max(1, Math.round(DURATION * FPS));
+  window.currentFrame = 0;
+
+  function renderFrame() {
+    frameIdx++;
+    const t = frameIdx * dt;
+    for (const bx of boxes) {
+      const q = Math.exp(BETA_AMP * Math.sin(2 * Math.PI * t / QPERIOD + bx.phase));
+      for (let k = 0; k < FLIPS_PER_FRAME; k++) flip(bx.P, q);
+    }
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = Math.max(1.5, S * 0.07);
+    ctx.lineJoin = 'round';
+    for (const bx of boxes) drawBox(bx, t);
+    window.currentFrame++;
+  }
+
+  window.advanceFrame = function () { renderFrame(); };
+  window.advanceFrames = function (n) { for (let i = 0; i < n; i++) renderFrame(); };
+  window.READY = true;
+})();
+</script>
+</body>
+</html>
