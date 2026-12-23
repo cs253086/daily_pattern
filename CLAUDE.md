@@ -551,8 +551,7 @@ them:
    fields in the public-facing description — viewers care what the video
    is like to watch, not the production process behind it. `metadata.js`'s
    description now describes the visuals and (accurately, based on
-   `hasAudio`) the audio, with no mention of how either was made. Genre
-   terms like "generative art"/"procedural art" are kept (established art-
+   `hasAudio`) the audio, with no mention of how either was made. Genre terms like "procedural art" are kept (2026-12-23: the owner asked to drop "generative art" and the #generativeart hashtag, and add focus/study search tags instead) (established art-
    genre vocabulary real human artists use too, not an automation
    confession, and good for discovery) — the one tag that crossed the line
    (`ai generated art`) was removed. If ambient music (currently off by

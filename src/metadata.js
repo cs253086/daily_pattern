@@ -226,7 +226,9 @@ const USE_CASES = [
 // "music"/audio-implying terms — the videos are fully silent by design (no
 // audio track at all), so claiming otherwise would mislead searchers.
 const BASE_TAGS = [
-  'generative art', 'screensaver', 'ambient', 'relaxing', 'study background',
+  'screensaver', 'ambient', 'relaxing', 'study background', 'deep focus',
+  'concentration', 'study with me', 'productivity', 'pomodoro', 'focus background',
+  'reading focus', 'studying',
   'sleep', 'meditation', 'abstract', 'visuals', 'satisfying', 'procedural art',
   'creative coding', 'background video', 'chill', 'focus', 'geometric art',
   'sacred geometry', 'kaleidoscope', 'hypnotic visuals', 'stress relief',
@@ -428,7 +430,7 @@ export function buildMetadata(info = {}) {
     musicCreditLine,
     playlistUrl ? `Every full-length video so far: ${playlistUrl}` : undefined,
     subscribeUrl && !subCtaTop ? `Subscribe: ${subscribeUrl}` : undefined,
-    '#generativeart #screensaver #sleep #focus',
+    '#screensaver #sleep #focus #deepfocus',
   ].filter((line) => line !== undefined).join('\n');
 
   const mandalaTags = MANDALA_ENGINES.includes(String(info.engineName || '').trim()) ? MANDALA_TAGS : [];
@@ -449,7 +451,7 @@ export function buildMetadata(info = {}) {
     `New pattern every day. Full ${durLabel.phrase} version is on the channel — subscribe for tomorrow's.`,
     subscribeUrl ? `Subscribe: ${subscribeUrl}` : undefined,
     '',
-    '#Shorts #generativeart #satisfying #ambient #hypnotic',
+    '#Shorts #satisfying #ambient #hypnotic #focus',
   ].filter((line) => line !== undefined).join('\n');
 
   const shortTags = buildTags(['shorts', mood, subject, 'generative screensaver', durLabel.tag]);
