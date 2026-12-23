@@ -117,6 +117,7 @@ const ENGINE_SUBJECTS = {
   recaman: 'Recaman Arc Rows',
   sierpinskicarpet: 'Sierpinski Carpet Breath',
   vicsekcross: 'Vicsek Cross Fractal',
+  lozenge: 'Lozenge Tumbling Cubes',
   hopffibers: 'Linked Hopf Tori',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',

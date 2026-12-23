@@ -2098,5 +2098,60 @@
     "seedsVerified": "1-15, 12345",
     "nearestNeighbour": "brickbond",
     "nearestDistance": 1.081
+  },
+  {
+    "date": "2026-12-19",
+    "inspirationSource": "WebSearch (2026-12-19), category: obscure mathematical object / physical phenomenon. Chaos game (random-iteration view of an iterated function system): start at a point, repeatedly move a fixed fraction r toward a polygon vertex chosen at random; the visited points gather onto the attractor (Sierpinski triangle for r=1/2 on a triangle). Sources (search snippets): https://www.mathwords.com/c/chaos_game.htm, https://en.wikipedia.org/wiki/Iterated_function_system (blocked here, snippet only), https://assets.cambridge.org/97805218/44932/excerpt/9780521844932_excerpt.pdf",
+    "idea": "Chaos-game point cloud with a fixed random vertex tape, each cell coloured by its dominant polygon corner, lit cells chosen by percentile rank-select, and the jump ratio r plus vertex radius breathing. Tried a regular pentagon first and a triangle second.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Pentagon variant (r in 0.37-0.47) filled the pentagon as a near-solid blob with four colour regions and no visible fractal structure, since r above about 0.38 is past the hole regime and the 240x135 histogram cannot resolve the nested holes. Triangle variant (r=0.47+/-0.03, 3 vertices) gave a clear, vivid Sierpinski triangle, and after vertex-radius breathing and faster rates the CLI gate passed on seed 12345 (projectedRise -5.8, compositionDrift 0.034, unitMotionNonRigidFrac 1.0, fastMotion 11.98 vs floor 6.07). But the shape fills only about 40% of the 16:9 frame, leaving large black bands at the sides and bottom, which violates the 2026-11-20 full-and-flourishing requirement. Fixing that means tiling several instances, which would collide with the existing scattered-instance and Sierpinski-carpet/Vicsek digit-fractal archetypes. Not run: the full 16-seed battery and the novelty gate, since the frame failed the look check first. Engine file deleted, nothing shipped.",
+    "seedsVerified": "CLI gate on seed 12345 only (pass). Full 16-seed battery not run.",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-20",
+    "inspirationSource": "WebSearch (2026-12-20), category: traditional textile/tiling/ornament tradition from a randomly chosen culture (least recent use). Zellige (Moroccan zellij) star-and-cross tile construction: tiles hand-cut into 8-point stars, crosses, octagons and squares that fit together, built on the 4.8.8 octagon-square tiling. Sources (search snippets only; Wikipedia blocked here): https://en.wikipedia.org/wiki/Zellij, https://www.houseofanouar.com/blogs/news/zellige-tile-patterns-sacred-geometry, https://mymoroccantile.com/products/star-and-cross-moroccan-zellij-tile",
+    "idea": "4.8.8 octagon-square tiling with an 8-point star inset in each octagon (notches on the edge midpoints), luma-equal tile colours, black grout. Star notch radius on a slow-enveloped spatial breathing wave, re-centred each frame so total visible star area is exactly constant; star twist on a rank-phased oscillating wave.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Failed the composition-evolution gate (compositionDrift) on most seeds. Build reached the luma/motion gates: avgSat 82-86, peakNearWhiteFrac 0, unitMotionNonRigidFrac 1.0, fastMotion 8-17 vs floors 6.7-8.0 once rates were raised. Brightness trend was fixed by re-centring visible star area each frame. compositionDrift stayed at 0.008-0.017 across seeds (need 0.015) on five rounds: rank-phased breathing, spatial-phased breathing, a rank-phased twist wave, and a slow amplitude envelope. The breathing band and twist are statistically stationary over a periodic lattice, and the descriptor does not register them; a coverage-exact tiling reads as frozen. Pass 4/10 seeds on the last measured design. Rendered frames looked bold and vivid (checked at seeds 1, 3, 7), so the failure is the gate, not the look. Not shipped; the engine file was not committed.",
+    "seedsVerified": "seeds 1-10 + 12345 (partial battery, 4 rounds); CLI validate.js not run to completion",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-21",
+    "inspirationSource": "WebSearch (2026-12-21), category: random natural structure. Leaf venation under Murray's law: a parent vein of radius r splits into daughters with r^3 = r1^3 + r2^3 (flow-optimal branching). Sources (search snippets only): https://pmc.ncbi.nlm.nih.gov/articles/PMC3877374/ (leaf vein geometry, Murray's law vs area-preserving branching), https://arxiv.org/pdf/2410.24009 (full-scale leaf venation networks). Popular-format check (same day): no verified uncovered loop format.",
+    "idea": "Murray-law vein fans: a full-width row of binary root fans, each branch split by an asymmetric cube-root radius rule, drawn as tapered filled quads with sway and zero-sum width breathing. Built as engines/manual/murrayfans.html (scratch copy removed, not shipped).",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Novelty gate failed: nearest neighbour lightstreams at 0.574, below the 0.60 minimum. The rendered frames (seed 20261221, 1280x720, 520 frames) are vivid and full-frame, but read as a row of recursive trees on black, the same archetype as dendrite.html, which the colour-blind descriptor confirms. A redesign would need a different archetype (for example a reticulate loop network), which was beyond this attempt. CLI validator on seed 12345 passed (projectedRise -4.8, compositionDrift 0.036, unitMotionNonRigidFrac 1.0, fastMotion 44.5 vs floor 8.6, avgMsPerFrame 6.7). The 15-seed battery was not run because the novelty gate failed first.",
+    "seedsVerified": "12345 (CLI validator only)",
+    "nearestNeighbour": "lightstreams",
+    "nearestDistance": 0.574
+  },
+  {
+    "date": "2026-12-22",
+    "inspirationSource": "WebSearch (2026-12-22), category: random architectural or typographic movement (open search after a De Stijl/Bauhaus/Constructivism search returned only grid-theory material already covered by mondrian.html). Gothic rose-window tracery built by compass and straightedge: a ring of equal oculi tangent to the outer circle and to their neighbours, radius R*sin(pi/n)/(1+sin(pi/n)), with a nested ring inside. Sources (search snippets only): https://github.com/evoluteur/rose-window-maker (oculi and foil formulas), https://design.tutsplus.com/tutorials/geometric-design-the-north-rose-window-in-chartres--cms-24470, https://www.academia.edu/1299433/Generative_parametric_design_of_gothic_window_tracery (Purnomo 2004).",
+    "idea": "Rose window tracery as a stained-glass field: outer ring of 12 oculi tangent to the outer circle and each other, inner ring of 6 offset into the cusps, a centre disc; glass pieces luma-equalised, a dark complementary backdrop in the spandrels, black lead outlines; counter-rotating rings plus a rank-phased zero-sum radius breathing wave (doylespiral technique). Built as a single centred rose at 0.47*min(W,H).",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Two gates failed on the measured design, so no engine file was committed. (1) Visual: the rose is one centred disc of about 19 circles on black, roughly 40% of the 16:9 frame. It reads as a bead cluster, not tracery, and it conflicts with the 2026-11-20 full-and-flourishing rule (black only as deliberate negative space, never a sparse thin-element frame). The first version, with no backdrop, looked like scattered bubbles on black. The filled version went through two colour rounds: the luma-equalised olive spandrels were ugly, and a dark complementary backdrop helped only partly. (2) Novelty: the filled olive-backdrop version measured 0.647 against radiolarian (next hankin 0.659, auto-2026-08-15-spirograph 0.698), a thin pass. The final dark-backdrop variant was not re-measured. Filling the frame would need a hex field of roses, which is a circle-packing field like temari, diatomlattice and kuramotochimera, so the novelty margin would likely fall below 0.60. Stopped after four design rounds, per the one-attempt rule.",
+    "seedsVerified": "none (validateEngine battery not run; the visual and novelty gates failed first). Renders looked at for seed 1 at 1280x720, frame 300.",
+    "nearestNeighbour": "radiolarian",
+    "nearestDistance": 0.647
+  },
+  {
+    "date": "2026-12-23",
+    "inspirationSource": "WebSearch (2026-12-23), category: obscure mathematical object / physical phenomenon. Lozenge (rhombus) tilings of a hexagon and boxed plane partitions: the three rhombus orientations are the visible faces of a stack of unit cubes in a box viewed along the body diagonal; random tilings show the arctic-circle phenomenon. Sources: https://arxiv.org/html/math.CO/9801059 (Cohn, Larsen, Propp, The Shape of a Typical Boxed Plane Partition); https://www.stat.berkeley.edu/~vadicgor/Random_tilings.pdf (Gorin, lectures on random lozenge tilings). Earlier in the same session, a search on Newton's rings (https://www.schoolphysics.co.uk/age16-19/Wave%20properties/Interference/text/Newton's_rings/index.html) and the Miura-ori fold (https://en.wikipedia.org/wiki/Miura_fold) were looked at and set aside: Newton's rings is a centred ring set that overlaps the pool's circular engines, and the Miura-ori needed a 3D kinematic derivation that was not available in a verified closed form.",
+    "idea": "Tumbling-cube lozenge tilings: each box is a random plane partition evolved by Glauber flips (q^volume weighting breathes slowly so the frozen corners expand and contract), projected along the body diagonal so every visible face is a unit rhombus tiling the hexagon. Each orientation has exactly N*N faces, so the counts are fixed and per-orientation luma levels (205/138/78, lit-cube shading) keep mean brightness constant. A zero-sum light sweep over face locations gives unit-level motion.",
+    "engineName": "lozenge",
+    "outcome": "shipped",
+    "reason": "Validator 16/16 (seeds 1-15 plus 12345); CLI ok on 12345. Novelty 0.670 vs reactiondiffusion after one structural redesign (first layout of 3x2 small boxes, N=7, measured 0.579 vs foamcoarsen, a fail; two large boxes, N=10, passed). Popular-format research (WebSearch, 2026-12-23): the loop channels named (tunnels, topographic contour loops, checkerboard tunnels, fractal flow, mandala loops) are all covered by existing engines (tunnel, topomap, hypnospiral, kaleidoscope), so no popular-format engine was built; no view or subscriber counts were available. Not a skip: the research routine's popular-format step was run, and it found nothing uncovered.",
+    "seedsVerified": "1-15 plus 12345 (16/16 pass); CLI default 12345 ok",
+    "nearestNeighbour": "reactiondiffusion",
+    "nearestDistance": 0.67
   }
 ]
