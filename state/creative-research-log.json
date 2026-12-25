@@ -2153,5 +2153,16 @@
     "seedsVerified": "1-15 plus 12345 (16/16 pass); CLI default 12345 ok",
     "nearestNeighbour": "reactiondiffusion",
     "nearestDistance": 0.67
+  },
+  {
+    "date": "2026-12-25",
+    "inspirationSource": "WebSearch (2026-12-25), category: obscure mathematical object / physical phenomenon (open search after a Rayleigh-Benard hexagon-convection search returned only material already logged on 2026-12-11). Conway's Game of Life and its emergent structures: still lifes, oscillators, gliders and Gosper's glider gun, produced by a pure eight-neighbour birth/survival rule. Sources (search snippets only): https://web.mit.edu/sp.268/www/2010/lifeSlides.pdf (Conway's Game of Life lecture slides), https://en.wikipedia.org/wiki/Still_life_(cellular_automaton) (search snippet), https://www.baeldung.com/cs/conways-game-of-life (tutorial summary of gliders and guns).",
+    "idea": "A full-frame 2D Life automaton (B3/S23 on a 64-column torus, one generation every 4 frames) with cells coloured by age through six luma-equal hues, a glow underlay, and periodic 9x9 soup-patch injections to hold live density. A Day & Night variant (B3678/S34678) was also tried. Its steady state was a flat sheet of one colour with black holes, so it was dropped.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Iterated three rounds and stopped (the routine allows about four). Classic Life B3/S23 with 96 columns, 2 patches, 0.32 soup density: validate.js passed on seed 12345 (avgSat 53.6, projectedRise -29.7, compositionDrift 0.084, unitMotionNonRigidFrac 1.0, fastMotion 12.9 vs 4.5, 13 ms/frame), but the rendered frame was a sparse scatter of small gliders and still lifes on black, peakMean about 20. That fails the 2026-11-20 full-and-flourishing rule and the 'few thin structures on black' test. Round 2 (64 columns, 0.40 soup, 3 patches of 9x9 every 6 generations) was still sparse, with mean luma well under house expectations. Round 3 (Day & Night B3678/S34678) filled the frame, but as one flat colour sheet with black holes, which is worse than sparse. Life's own steady state is sparse, so a denser variant would need a different rule family, not a parameter change. Novelty gate not measured: the candidate was removed before the fingerprint step, so no nearest neighbour is reported.",
+    "seedsVerified": "validate.js CLI on seed 12345 (round 1 only; rounds 2 and 3 were checked by rendering frames, not by the battery)",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
