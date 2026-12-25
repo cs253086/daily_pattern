@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Crystalline Frost Spire Cluster">
+<title>Crystalline Frost Spire Cluster</title>
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="c2dCanvas"></canvas>
+<script>
+// --- URL Parameters & Defaults ---
+const urlParams = new URLSearchParams(window.location.search);
+const seed = parseInt(urlParams.get('seed')) || 20261225;
+const width = parseInt(urlParams.get('width')) || 1920;
+const height = parseInt(urlParams.get('height')) || 1080;
+const fps = parseInt(urlParams.get('fps')) || 24;
+const duration = parseFloat(urlParams.get('duration')) || 3600;
+const speed = parseFloat(urlParams.get('speed')) || 1.0;
+const density = parseFloat(urlParams.get('density')) || 1.0;
+const cycleSec = parseFloat(urlParams.get('cycleSec')) || 60.0;
+
+window.TOTAL_FRAMES = Math.round(duration * fps);
+window.currentFrame = 0;
+window.READY = false;
+
+// --- Mulberry32 PRNG ---
+function createPrng(s) {
+  let t = s >>> 0;
+  return function() {
+    t += 0x6D2B79F5;
+    let r = Math.imul(t ^ (t >>> 15), t | 1);
+    r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = createPrng(seed);
+
+// --- Canvas2D Setup & Spire Data ---
+let canvas, ctx;
+let spires = [];
+
+// Palette: Warm amber, burnt orange, golden yellow, ruby red, rich copper
+const palette = [
+  { h: 25, s: 90, l: 55 },  // Amber Orange
+  { h: 10, s: 85, l: 50 },  // Ruby Red
+  { h: 42, s: 95, l: 60 },  // Golden Yellow
+  { h: 18, s: 80, l: 45 },  // Rust Copper
+  { h: 320, s: 75, l: 52 }  // Deep Magenta/Rose accent
+];
+
+function initEngine() {
+  canvas = document.getElementById('c2dCanvas');
+  canvas.width = width;
+  canvas.height = height;
+  ctx = canvas.getContext('2d');
+
+  let numSpires = Math.round(110 * density);
+
+  for (let i = 0; i < numSpires; i++) {
+    // Clustered mound distribution
+    let rDist = Math.pow(rnd(), 0.7) * 420;
+    let theta = rnd() * Math.PI * 2;
+    let baseX = Math.cos(theta) * rDist;
+    let baseZ = Math.sin(theta) * rDist;
+    
+    // Base height offset on the mound
+    let baseY = -80 + Math.cos(rDist * 0.004) * 60 - (rDist * rDist * 0.00015);
+
+    let pColor = palette[Math.floor(rnd() * palette.length)];
+
+    spires.push({
+      ox: baseX,
+      oz: baseZ,
+      oy: baseY,
+      height: 120 + rnd() * 180,
+      widthScale: 12 + rnd() * 18,
+      tiltSpeedX: (rnd() - 0.5) * 0.8,
+      tiltSpeedZ: (rnd() - 0.5) * 0.8,
+      swayFreq: 0.8 + rnd() * 1.2,
+      swayPhase: rnd() * Math.PI * 2,
+      spinRate: (rnd() * 0.8 + 0.3) * (rnd() < 0.5 ? 1 : -1),
+      baseHue: pColor.h,
+      sat: pColor.s,
+      lit: pColor.l,
+      facets: Math.floor(4 + rnd() * 3), // 4 to 6 crystal facets
+      seedOffset: rnd() * 100
+    });
+  }
+}
+
+// --- Render Loop (Canvas2D) ---
+function renderFrame(frameIdx) {
+  let time = (frameIdx / fps) * speed;
+
+  // Fully clear canvas to pure black every single frame (zero accumulation, no whiteout risk)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2 + 180);
+
+  // Global slow orbit / pan of the camera view
+  let camAngle = time * 0.12;
+  let camDistZ = 900;
+  let cosCam = Math.cos(camAngle);
+  let sinCam = Math.sin(camAngle);
+
+  // Sort spires by Z depth for proper occlusion
+  let projectedSpires = [];
+
+  for (let i = 0; i < spires.length; i++) {
+    let s = spires[i];
+
+    // Per-unit dynamics (morphing tilt, swaying, breathing scale)
+    let localTime = time * s.swayFreq + s.swayPhase;
+    let swayX = Math.sin(localTime * 1.3) * 12;
+    let swayZ = Math.cos(localTime * 1.1) * 12;
+
+    // Apply camera rotation to 3D world coordinates
+    let wx = s.ox + swayX;
+    let wy = s.oy;
+    let wz = s.oz + swayZ;
+
+    let rx = wx * cosCam - wz * sinCam;
+    let rz = wx * sinCam + wz * cosCam;
+
+    // Simple perspective projection
+    let fov = 750;
+    let scale = fov / (fov + rz + camDistZ);
+    let screenX = rx * scale;
+    let screenY = wy * scale - (s.height * 0.5 * scale); // center anchor
+
+    projectedSpires.push({
+      screenX: screenX,
+      screenY: screenY,
+      depth: rz,
+      scale: scale,
+      spire: s,
+      time: time
+    });
+  }
+
+  // Sort back to front
+  projectedSpires.sort((a, b) => a.depth - b.depth);
+
+  // Draw each crystal spire with 2-pass glow (underlay glow + bright core)
+  for (let i = 0; i < projectedSpires.length; i++) {
+    let ps = projectedSpires[i];
+    let s = ps.spire;
+    let sc = ps.scale;
+
+    let hW = s.widthScale * sc;
+    let hH = s.height * sc;
+
+    ctx.save();
+    ctx.translate(ps.screenX, ps.screenY);
+
+    // Subtle breathing scale
+    let breath = 1.0 + Math.sin(ps.time * 2.0 + s.seedOffset) * 0.05;
+    ctx.scale(breath, breath);
+
+    let baseColorStr = `hsl(${s.baseHue}, ${s.sat}%, ${s.lit}%)`;
+    let glowColorStr = `hsl(${s.baseHue + 15}, ${s.sat}%, 70%)`;
+
+    // 1. Wide low-alpha glow underlay (mandated bloom technique without frame accumulation)
+    ctx.beginPath();
+    ctx.moveTo(0, -hH);
+    ctx.lineTo(-hW * 1.2, hH * 0.2);
+    ctx.lineTo(hW * 1.2, hH * 0.2);
+    ctx.closePath();
+    ctx.fillStyle = glowColorStr;
+    ctx.globalAlpha = 0.18;
+    ctx.fill();
+
+    // 2. Crisp faceted crystal polygon body with rich fill
+    ctx.beginPath();
+    // Tapered crystal tip
+    ctx.moveTo(0, -hH * 1.1);
+    ctx.lineTo(-hW, -hH * 0.2);
+    ctx.lineTo(-hW * 0.7, hH * 0.4);
+    ctx.lineTo(0, hH * 0.6);
+    ctx.lineTo(hW * 0.7, hH * 0.4);
+    ctx.lineTo(hW, -hH * 0.2);
+    ctx.closePath();
+
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = baseColorStr;
+    ctx.fill();
+
+    // 3. Crisp inner highlight edge (facet line)
+    ctx.beginPath();
+    ctx.moveTo(0, -hH * 1.1);
+    ctx.lineTo(0, hH * 0.6);
+    ctx.strokeStyle = `hsl(${s.baseHue + 25}, 100%, 80%)`;
+    ctx.lineWidth = 1.5 * sc;
+    ctx.globalAlpha = 0.9;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// --- Required API Methods ---
+window.advanceFrame = function() {
+  renderFrame(window.currentFrame);
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Initialization Startup ---
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    initEngine();
+    window.READY = true;
+  } catch (err) {
+    console.error("Initialization failed:", err);
+  }
+});
+</script>
+</body>
+</html>
