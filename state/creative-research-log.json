@@ -2164,5 +2164,16 @@
     "seedsVerified": "validate.js CLI on seed 12345 (round 1 only; rounds 2 and 3 were checked by rendering frames, not by the battery)",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-26",
+    "inspirationSource": "WebSearch (2026-12-26), category: traditional textile/tiling/ornament tradition from a randomly chosen culture (least recent use). Celtic knotwork construction: bands woven over and under at each crossing, built on a dot grid with bands at 45 degrees that turn off the grid walls. Sources (search snippets only): https://www.scribd.com/doc/245677359/Celtic-Knotwork-Construction-Tutorial, http://mihaloew.guru.s3-website-us-east-1.amazonaws.com/celtic/kw_tutorial.pdf, https://www.calligraphy-skills.com/how-to-draw-celtic-knotwork.html",
+    "idea": "Celtic knotwork as a grid of bands that alternate over/under and bounce off grid walls. Considered as a successor to kolam.html (over/under crossings on a dot lattice), so it would have needed a clearly different composition to pass the novelty gate.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Container restarted mid-run before any engine code existed; the candidate was not started again. Celtic knotwork needs a verified loop-tracing algorithm for the over/under band paths before rendering, and the closest existing engine (kolam.html, over/under crossings on a dot lattice) makes a novelty collision likely. No engine file, validation or novelty measurement was produced today.",
+    "seedsVerified": "none",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
