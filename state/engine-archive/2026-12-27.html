@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Golden Dune Ridge Waves">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// --- Mulberry32 PRNG ---
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+}
+
+// --- URL Params ---
+const params = new URLSearchParams(window.location.search);
+const seed = parseInt(params.get('seed') || '20261227', 10);
+const width = parseInt(params.get('width') || '1920', 10);
+const height = parseInt(params.get('height') || '1080', 10);
+const fps = parseInt(params.get('fps') || '24', 10);
+const duration = parseFloat(params.get('duration') || '3600');
+const speed = parseFloat(params.get('speed') || '1.0');
+const cycleSec = parseFloat(params.get('cycleSec') || '60');
+
+window.TOTAL_FRAMES = Math.round(duration * fps);
+window.currentFrame = 0;
+window.READY = false;
+
+const canvas = document.getElementById('c');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
+
+const rng = mulberry32(seed);
+
+// Palette derived from seed & desert theme: rich ambers, golds, deep bronze shadows, warm sand
+function getPalette(r) {
+  return {
+    baseDark: '#0a0502',
+    gold: `hsl(${35 + r() * 15}, 90%, 55%)`,
+    amber: `hsl(${25 + r() * 12}, 95%, 48%)`,
+    highlight: `hsl(${42 + r() * 10}, 100%, 75%)`,
+    shadow: `hsl(${15 + r() * 10}, 85%, 25%)`,
+    deepShadow: `hsl(${10 + r() * 10}, 90%, 12%)`
+  };
+}
+const pal = getPalette(rng);
+
+// --- Dune Ridge Generator ---
+// We create multiple undulating crests/ridges inspired by the sweeping dune photograph.
+// Each ridge has frequency, phase, amplitude, and an independent undulating wave motion.
+const numRidges = 14;
+const ridges = [];
+
+for (let i = 0; i < numRidges; i++) {
+  const yNorm = (i / (numRidges - 1)); // 0 (top) to 1 (bottom)
+  ridges.push({
+    index: i,
+    baseY: height * (0.05 + yNorm * 0.9),
+    amplitude: 40 + rng() * 60,
+    freq: 0.001 + rng() * 0.0025,
+    phase: rng() * Math.PI * 2,
+    speed: (0.4 + rng() * 0.8) * (rng() < 0.5 ? 1 : -1),
+    roughnessFreq: 0.005 + rng() * 0.01,
+    roughnessAmp: 10 + rng() * 20,
+    // Color gradient mixing for depth
+    hue: 25 + yNorm * 25, // amber to golden yellow
+    sat: 80 + rng() * 20,
+    lightness: 20 + yNorm * 45 // darker at top/shadows, brighter at crests
+  });
+}
+
+// Subtle wind particle dust floating across ridges
+const numParticles = 120;
+const particles = [];
+for (let i = 0; i < numParticles; i++) {
+  particles.push({
+    x: rng() * width,
+    y: rng() * height,
+    vx: (20 + rng() * 40) * speed,
+    vy: (-5 + rng() * 10) * speed,
+    size: 1 + rng() * 2.5,
+    alpha: 0.2 + rng() * 0.5
+  });
+}
+
+function drawScene(t) {
+  // 1. Clear to deep rich black/brown background
+  ctx.fillStyle = '#050201';
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Draw background ambient light fields (soft desert glow)
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, 'rgba(20, 10, 5, 0.8)');
+  grad.addColorStop(0.5, 'rgba(40, 20, 10, 0.4)');
+  grad.addColorStop(1, 'rgba(10, 5, 2, 0.9)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // 3. Render Sand Dunes (Back to Front)
+  // Each ridge is rendered as a filled shape going down to the bottom of the screen,
+    // layered with rich lighting gradients simulating wind-swept sand contours.
+  ridges.forEach((r, idx) => {
+    // Phase evolution over time
+    const currentPhase = r.phase + t * r.speed * 0.3 * speed;
+    
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+
+    // Sample points across width
+    const step = 8;
+    for (let x = 0; x <= width + step; x += step) {
+      // Complex multi-frequency wave for organic dune ridges
+      const wave1 = Math.sin(x * r.freq + currentPhase) * r.amplitude;
+      const wave2 = Math.cos(x * r.roughnessFreq - currentPhase * 1.5) * r.roughnessAmp;
+      
+      // Add subtle cross-wave per-unit dynamics for relative movement
+      const crossWave = Math.sin(x * 0.002 + t * 0.5 + r.index) * 15;
+      
+      const y = r.baseY + wave1 + wave2 + crossWave;
+      if (x === 0) ctx.lineTo(0, y);
+      ctx.lineTo(x, y);
+    }
+
+    ctx.lineTo(width, height);
+    ctx.closePath();
+
+    // Fill with rich gradient for lit vs shadow side of dunes
+    const duneGrad = ctx.createLinearGradient(0, r.baseY - r.amplitude, 0, r.baseY + r.amplitude * 2);
+    
+    // Alternating bright crests and deep shadowed valleys
+    const lVal = Math.min(65, Math.max(25, r.lightness + Math.sin(t * 0.2 + r.index) * 8));
+    duneGrad.addColorStop(0.0, `hsl(${r.hue}, ${r.sat}%, ${lVal + 12}%)`); // Crest highlight
+    duneGrad.addColorStop(0.3, `hsl(${r.hue}, ${r.sat}%, ${lVal}%)`);      // Mid slope
+    duneGrad.addColorStop(1.0, `hsl(${r.hue - 10}, ${r.sat - 10}%, ${Math.max(10, lVal - 22)}%)`); // Shadow trough
+
+    ctx.fillStyle = duneGrad;
+    ctx.fill();
+
+    // MANDATORY GLOW: Draw crisp illuminated crest line with soft glow underlay
+    ctx.save();
+    ctx.beginPath();
+    for (let x = 0; x <= width + step; x += step) {
+      const wave1 = Math.sin(x * r.freq + currentPhase) * r.amplitude;
+      const wave2 = Math.cos(x * r.roughnessFreq - currentPhase * 1.5) * r.roughnessAmp;
+      const crossWave = Math.sin(x * 0.002 + t * 0.5 + r.index) * 15;
+      const y = r.baseY + wave1 + wave2 + crossWave;
+      if (x === 0) ctx.moveTo(0, y);
+      else ctx.lineTo(x, y);
+    }
+
+    // Wide soft glow stroke underneath
+    ctx.strokeStyle = `hsla(${r.hue + 10}, 100%, 80%, 0.18)`;
+    ctx.lineWidth = 12;
+    ctx.stroke();
+
+    // Secondary medium glow
+    ctx.strokeStyle = `hsla(${r.hue + 5}, 100%, 75%, 0.35)`;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    // Sharp luminous core stroke on top
+    ctx.strokeStyle = `hsl(${r.hue + 15}, 100%, 85%)`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 4. Render windblown dust/sand particles (subtle atmospheric texture)
+  ctx.save();
+  particles.forEach(p => {
+    p.x += p.vx * (1/fps);
+    p.y += p.vy * (1/fps);
+
+    // Wrap around screen
+    if (p.x > width) p.x = 0;
+    if (p.x < 0) p.x = width;
+    if (p.y > height) p.y = 0;
+    if (p.y < 0) p.y = height;
+
+    ctx.fillStyle = `hsla(40, 90%, 80%, ${p.alpha * 0.7})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+// --- Animation Control Loop ---
+window.advanceFrame = function() {
+  const dt = 1 / fps;
+  const t = window.currentFrame * dt * speed;
+  drawScene(t);
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Initialization ---
+window.currentFrame = 0;
+// Render initial frame to populate canvas before READY
+window.advanceFrame();
+window.READY = true;
+
+</script>
+</body>
+</html>
