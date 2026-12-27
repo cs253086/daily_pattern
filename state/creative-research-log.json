@@ -2175,5 +2175,16 @@
     "seedsVerified": "none",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-27",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-27), category: traditional textile/tiling/ornament tradition from a randomly chosen culture. Chinese window lattice tracery (lingxing diamond and bubujin step-brocade lattices, Zhaoyu and Suzhou studies): https://www.mdpi.com/2075-5309/16/17/3395 , https://baike.baidu.com/en/item/Chinese%20lattice%20window/885875 , https://atcm.mathandtech.org/EP2009/papers_invited/2812009_17224.pdf",
+    "idea": "Chinese lattice window: crossing strips forming diamond (lingxing) and stepped lattices. Considered and rejected before any build: a straight-strip lattice with crossing families is the same construction as kumiko.html (shipped 2026-11-04, two slat families at +/-45 degrees), so it would collide on composition. The genuinely different candidate, the Binglie ice-crack motif, is a crack partition in the same family as mudcrack.html (shipped 2026-11-21). Neither offered a new construction principle that could clear the novelty gate without a full redesign round, so the day was skipped rather than shipped on a near-duplicate.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "No build. The lattice-strip translation is structurally kumiko.html, and the ice-crack variant is a crack partition like mudcrack.html. No novel construction principle was identified that could be tested within the iteration budget. Popular-format research (WebSearch, 2026-12-27: Playboard, vidIQ, feedspot hypnosis and loop-channel listings; Loop Vision https://www.youtube.com/channel/UC_8Prn-66YJSeJuY662m-kQ) returned only channel stats and no verified ranking, and the loop formats named (hypnotic relaxation, ASMR loops, Loop Vision) are either non-visual or already covered by tunnel, hypnospiral, topomap and kaleidoscope. No uncovered popular format was verified, so no popular-format engine was built.",
+    "seedsVerified": "none",
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
