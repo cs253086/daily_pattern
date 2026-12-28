@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pipe Works — headless engine</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Curated engine, a POPULAR-FORMAT build (CLAUDE.md 2026-11-09 requirement).
+// Format: the retro 3D "pipes" screensaver, the classic endless loop of
+// glossy tubes that grow across a lattice, turn at right angles and fill the
+// screen. Sources (search snippets only, 2026-12-28):
+// https://gridfiti.com/best-youtube-screensavers/ (retro Windows 3D maze and
+// pipe screensavers listed among YouTube screensaver loops),
+// https://www.screenslate.com/articles/ten-hour-youtube (the 3D Windows pipe
+// screensaver as a sought-after loop). No view counts were available, so the
+// ranking is qualitative. The pool had no pipe or tube-network engine.
+//
+// A genuinely different CONSTRUCTION from the rest of the pool: several
+// "snakes" walk a shared 3D node lattice. Each snake's head extends one node
+// per step, turning at right angles with a bias to keep straight, and its tail
+// is trimmed to a fixed length. Every node is owned by at most one snake
+// (shared occupancy grid), so the tubes never overlap. Nothing is placed or
+// sampled; the network is the trail of a sequential walk, as in langtonsant
+// but in 3D with tubes instead of cells.
+//
+// BRIGHTNESS / COVERAGE: each snake always holds exactly SNAKE_LEN nodes, so
+// the total tube length is constant by construction. Every snake gets a
+// luma-equal hue; the axis shading (X lighter, Z darker) is a fixed offset
+// per segment, so the visible luma moves only as the mix of axes changes.
+// A snake that gets trapped is respawned as one whole unit.
+//
+// MOTION (unit-level): each snake steps on its own phase, so every tube is
+// always moving relative to the others. Snakes at different offsets never
+// move in lockstep, so no single rigid transform explains the frame change.
+// Composition changes continuously as the walks turn. The whole network is
+// reset (new walks, same counts and hues) only at each cycleSec boundary.
+//
+// Headless contract (see src/render.js):
+//   URL params : seed, palette, colors, width, height, fps, duration, speed, density, cycleSec
+//   window     : READY, TOTAL_FRAMES, currentFrame, advanceFrame(), advanceFrames(n)
+// Deterministic Mulberry32, no rAF.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const intP = (k, d) => { const v = parseInt(params.get(k), 10); return Number.isFinite(v) ? v : d; };
+  const fltP = (k, d) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? v : d; };
+
+  const W = intP('width', 1920);
+  const H = intP('height', 1080);
+  const FPS = Math.max(1, intP('fps', 24));
+  const DURATION = Math.max(1, fltP('duration', 3600));
+  const SEED = intP('seed', 1);
+  const SPEED = fltP('speed', 1);
+  const CYCLE_SEC = fltP('cycleSec', 43.5);
+  const dt = 1 / FPS;
+
+  const canvas = document.getElementById('c');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  let rsx = (SEED >>> 0) || 1;
+  function rng() {
+    rsx |= 0; rsx = (rsx + 0x6D2B79F5) | 0;
+    let t = Math.imul(rsx ^ (rsx >>> 15), 1 | rsx);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // Burn 4 draws first: Mulberry32's first outputs for small consecutive seeds
+  // are correlated (pendulumwave.html / spinbounce.html fix).
+  for (let i = 0; i < 4; i++) rng();
+  const rand = (a, b) => a + rng() * (b - a);
+  const randInt = (a, b) => a + Math.floor(rng() * (b - a + 1));
+
+  const paletteNames = ['aurora', 'ember', 'ocean', 'neon', 'sunset', 'ice', 'gold'];
+  // Hue sets per palette, chosen so vivid colours share a similar natural luma.
+  const palettes = {
+    aurora: [[140, 90], [190, 88], [230, 82], [280, 78], [320, 70]],
+    ember:  [[10, 95], [345, 90], [320, 82], [355, 95], [300, 80]],
+    ocean:  [[185, 92], [205, 90], [225, 85], [250, 75], [270, 68]],
+    neon:   [[0, 95], [165, 88], [144, 88], [216, 92], [288, 94]],
+    sunset: [[10, 95], [330, 88], [280, 75], [355, 90], [190, 70]],
+    ice:    [[185, 88], [205, 84], [225, 80], [250, 76], [270, 72]],
+    gold:   [[20, 92], [350, 85], [300, 80], [160, 85], [240, 85]],
+  };
+  function parseColors() {
+    const raw = params.get('colors');
+    if (!raw) return null;
+    const out = raw.split(';').map((t) => t.split(',').map(Number)).filter((a) => a.length === 3 && a.every(Number.isFinite));
+    return out.length >= 2 ? out.map((c) => [c[0], c[1]]) : null;
+  }
+  function resolvePalette() {
+    const raw = params.get('palette');
+    if (raw && palettes[raw]) return raw;
+    if (raw !== null && raw !== '') { const i = parseInt(raw, 10); if (Number.isFinite(i)) return paletteNames[((i % 7) + 7) % 7]; }
+    return paletteNames[SEED % paletteNames.length];
+  }
+  const HUES = parseColors() || palettes[resolvePalette()];
+
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    const k = (n) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return [255 * f(0), 255 * f(8), 255 * f(4)];
+  }
+  function lumaOf(h, s, l) {
+    const [r, g, b] = hslToRgb(h, s, l);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function lightnessForLuma(h, s, target) {
+    let lo = 10, hi = 95;
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2;
+      if (lumaOf(h, s, mid) < target) lo = mid; else hi = mid;
+    }
+    return Math.max(15, Math.min(90, (lo + hi) / 2));
+  }
+
+  // ---- Lattice: nodes 0..NX x 0..NY x 0..NZ ----
+  const NX = 20, NY = 10, NZ = 6;
+  const NXp = NX + 1, NYp = NY + 1, NZp = NZ + 1;
+  const occ = new Uint8Array(NXp * NYp * NZp);
+  const nid = (x, y, z) => x + NXp * (y + NYp * z);
+  const inB = (x, y, z) => x >= 0 && x <= NX && y >= 0 && y <= NY && z >= 0 && z <= NZ;
+
+  // Oblique projection: z runs up and to the right. Frame is ~16:9 in units
+  // (width NX + NZ/2 = 23, height NY + NZ/2 = 13), so the network fills it.
+  const S = Math.min(W / 24.5, H / 13.6);
+  const OX = (W - 23 * S) / 2;
+  const OY = (H - 13 * S) / 2;
+  const proj = (x, y, z) => [OX + (x + 0.5 * z) * S, H - OY - (y + 0.5 * z) * S];
+
+  const SNAKES = 16;
+  const SNAKE_LEN = 42;                 // nodes per snake, constant
+  const STEP = 6;                       // frames per node step
+  const TUBE = 0.32 * S;                // tube width in px
+  const OUTLINE = 7;                    // black outline added to tube width
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+  // Per-snake hue, luma-equal across snakes (lightness bisected per hue).
+  const BASE_LUMA = 118;
+  const snakeColor = [];
+  for (let i = 0; i < SNAKES; i++) {
+    const [h0, s0] = HUES[i % HUES.length];
+    const h = (h0 + (i >= HUES.length ? 12 * Math.floor(i / HUES.length) : 0)) % 360;
+    const s = Math.max(84, Math.min(94, s0));
+    snakeColor.push({ h, s, l: lightnessForLuma(h, s, BASE_LUMA) });
+  }
+  const AXIS_OFF = [6, 0, -10];         // lightness offset by axis: X, Y, Z
+
+  let snakes = [];
+
+  function clearSnake(sn) {
+    for (const p of sn.nodes) occ[nid(p[0], p[1], p[2])] = 0;
+    sn.nodes = [];
+  }
+
+  // Choose the next node for a snake head: keep straight with a bias,
+  // otherwise turn at a right angle; never reverse, stay in bounds and free.
+  function stepHead(sn, trim) {
+    const h = sn.nodes[sn.nodes.length - 1];
+    const valid = [];
+    for (const d of DIRS) {
+      if (d[0] === -sn.dir[0] && d[1] === -sn.dir[1] && d[2] === -sn.dir[2]) continue;
+      const x = h[0] + d[0], y = h[1] + d[1], z = h[2] + d[2];
+      if (inB(x, y, z) && !occ[nid(x, y, z)]) valid.push(d);
+    }
+    if (valid.length === 0) return false;
+    const straight = valid.find((d) => d[0] === sn.dir[0] && d[1] === sn.dir[1] && d[2] === sn.dir[2]);
+    let pick;
+    if (straight && rng() < 0.6) pick = straight;
+    else pick = valid[randInt(0, valid.length - 1)];
+    const nx = h[0] + pick[0], ny = h[1] + pick[1], nz = h[2] + pick[2];
+    sn.nodes.push([nx, ny, nz]);
+    occ[nid(nx, ny, nz)] = 1;
+    sn.dir = pick;
+    if (trim && sn.nodes.length > SNAKE_LEN) {
+      const t = sn.nodes.shift();
+      occ[nid(t[0], t[1], t[2])] = 0;
+    }
+    return true;
+  }
+
+  // Start a snake at a random free node and grow it to full length at once,
+  // so the network already holds its full tube length on frame 0.
+  function spawn(sn) {
+    clearSnake(sn);
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const x = randInt(0, NX), y = randInt(0, NY), z = randInt(0, NZ);
+      if (occ[nid(x, y, z)]) continue;
+      sn.nodes = [[x, y, z]];
+      occ[nid(x, y, z)] = 1;
+      sn.dir = DIRS[randInt(0, DIRS.length - 1)];
+      let ok = true;
+      while (sn.nodes.length < SNAKE_LEN) {
+        if (!stepHead(sn, false)) { ok = false; break; }
+      }
+      if (ok) return;
+      clearSnake(sn);
+    }
+  }
+
+  let cycleFrames = Math.max(1, Math.round(CYCLE_SEC * FPS));
+
+  function resetAll() {
+    occ.fill(0);
+    for (const sn of snakes) sn.nodes = [];
+    for (const sn of snakes) spawn(sn);
+  }
+
+  function setup() {
+    snakes = [];
+    for (let i = 0; i < SNAKES; i++) {
+      snakes.push({ nodes: [], dir: [1, 0, 0], off: randInt(0, STEP - 1) });
+    }
+    resetAll();
+  }
+  setup();
+
+  window.READY = false;
+  window.TOTAL_FRAMES = Math.max(1, Math.round(DURATION * FPS));
+  window.currentFrame = 0;
+
+  function renderFrame() {
+    const fi = window.currentFrame;
+    if (fi > 0 && fi % cycleFrames === 0) resetAll();
+
+    // Advance every snake on its own phase; a trapped snake respawns whole.
+    for (const sn of snakes) {
+      if (((fi + sn.off) % STEP) === 0 && sn.nodes.length > 0) {
+        if (!stepHead(sn, true)) spawn(sn);
+      }
+    }
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    // Collect tube segments and paint back to front (higher z on top).
+    const segs = [];
+    for (let i = 0; i < snakes.length; i++) {
+      const nodes = snakes[i].nodes;
+      for (let k = 0; k + 1 < nodes.length; k++) {
+        const a = nodes[k], b = nodes[k + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const axis = dx !== 0 ? 0 : dy !== 0 ? 1 : 2;
+        const key = (a[2] + b[2]) * 0.5 + 0.05 * (a[0] + a[1] + b[0] + b[1]) * 0.5;
+        segs.push({ i, a, b, axis, key });
+      }
+    }
+    segs.sort((p, q) => p.key - q.key);
+
+    ctx.lineCap = 'round';
+    for (const sg of segs) {
+      const pa = proj(sg.a[0], sg.a[1], sg.a[2]);
+      const pb = proj(sg.b[0], sg.b[1], sg.b[2]);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = TUBE + OUTLINE;
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+      const c = snakeColor[sg.i];
+      const L = Math.max(14, Math.min(92, c.l + AXIS_OFF[sg.axis]));
+      ctx.strokeStyle = `hsl(${c.h}, ${c.s}%, ${L.toFixed(2)}%)`;
+      ctx.lineWidth = TUBE;
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+    }
+
+    window.currentFrame++;
+  }
+
+  window.advanceFrame = function () { renderFrame(); };
+  window.advanceFrames = function (n) { for (let i = 0; i < n; i++) renderFrame(); };
+  window.READY = true;
+})();
+</script>
+</body>
+</html>

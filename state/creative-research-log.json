@@ -2186,5 +2186,16 @@
     "seedsVerified": "none",
     "nearestNeighbour": null,
     "nearestDistance": null
+  },
+  {
+    "date": "2026-12-28",
+    "inspirationSource": "Popular-format research (WebSearch, 2026-12-28): retro 3D pipes screensaver loops, https://gridfiti.com/best-youtube-screensavers/ and https://www.screenslate.com/articles/ten-hour-youtube (qualitative, no view counts). Random web inspiration also searched (Penrose / Iranian girih tiling, https://archive.bridgesmathart.org/2024/bridges2024-163.pdf) and set aside: close to hankin and the existing Islamic-star and Penrose engines.",
+    "idea": "Snake-walk tube network on a shared 3D node lattice: fixed-length tails keep total tube length constant while the walks turn and reshape the network.",
+    "engineName": "pipeworks",
+    "outcome": "shipped",
+    "reason": "Popular format (retro 3D pipe screensaver loop) not covered by the pool. Passed validateEngine 16/16 (seeds 1-15 + 12345), the CLI gate, visual look at 2 cycle fractions, and a novelty gate of 0.837 vs pinwheel.",
+    "seedsVerified": "1-15, 12345",
+    "nearestNeighbour": "pinwheel",
+    "nearestDistance": 0.837
   }
 ]
