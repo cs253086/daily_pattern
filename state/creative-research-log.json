@@ -2197,5 +2197,16 @@
     "seedsVerified": "1-15, 12345",
     "nearestNeighbour": "pinwheel",
     "nearestDistance": 0.837
+  },
+  {
+    "date": "2026-12-29",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-29), category: random architectural/natural structure (open search). Kirigami tessellations: a flat sheet cut with a periodic pattern of voids deploys into a 3D shape (arXiv 1812.08644, Choi et al., Nature Materials 2019, https://arxiv.org/pdf/1812.08644; spherical compatibility theorem, https://ar5iv.arxiv.org/html/2107.13744). Popular-format research (WebSearch, 2026-12-29): no verified ranking of pattern/screensaver loop videos; the leads (Visual Loop Relax analytics, gridfiti listings, stock loop sites, https://outlierkit.com/channel/visuallooprelax, https://gridfiti.com/?p=7577) only re-surface families the pool covers (tunnel, kaleidoscope, neon/gradient loops), so no uncovered popular format was verified.",
+    "idea": "Kirigami rigid-panel mechanism: a periodic field of square panels joined at corner hinges, each panel rotating as a rigid body with alternating sign, so the black voids between them change shape while the panel area stays fixed.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Not built. The corner-hinged rotating-square mechanism reduces to rotated-square mosaics already in the pool (grid, tessellation, pinwheel, herringbone), so a novelty failure was predicted from the composition. This was a prediction from the existing engines, not a measured fingerprint distance. Popular-format research found no verified uncovered format.",
+    "seedsVerified": 0,
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
