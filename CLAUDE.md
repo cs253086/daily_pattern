@@ -671,7 +671,9 @@ touching WebGL in this codebase again:
 
 ## Ambient music (`src/stockMusic.js`)
 
-**OFF by default since 2026-09-28.** Music first actually shipped that day
+**ON by default since 2026-12-31** (owner request: "turn on music by default"; `cfg.music` defaults to `true`, repo variable `MUSIC=0` turns it off). The text below was written for the earlier off-by-default period.
+
+**OFF by default 2026-09-28 to 2026-12-30.** Music first actually shipped that day
 (the `FREESOUND_API_KEY` secret had never been set before), with a
 sitar/drone raga track; the owner asked for it removed and, given the
 choice, picked "no music at all" going forward. `cfg.music` now defaults to

@@ -98,8 +98,8 @@ jobs:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
           IMAGE_PALETTE: ${{ vars.IMAGE_PALETTE }}
           # Background music: a CC0 track from Jamendo.
-          # (src/stockMusic.js). OFF by default since 2026-09-28 (owner: "no
-          # music at all"). Set repo variable MUSIC=1 to turn it back on;
+          # (src/stockMusic.js). ON by default since 2026-12-31 (owner request).
+          # Set repo variable MUSIC=0 to turn it off;
           # Jamendo (genre music, CC0 tracks only). Optional.
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
           MUSIC: ${{ vars.MUSIC }}
