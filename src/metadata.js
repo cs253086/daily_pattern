@@ -118,6 +118,7 @@ const ENGINE_SUBJECTS = {
   sierpinskicarpet: 'Sierpinski Carpet Breath',
   vicsekcross: 'Vicsek Cross Fractal',
   lozenge: 'Lozenge Tumbling Cubes',
+  pipeworks: 'Glossy 3D Pipe Network',
   hopffibers: 'Linked Hopf Tori',
   hypnospiral: 'Hypnotic Spiral Zoom',
   infinitemirror: 'Infinite Mirror Tunnel',

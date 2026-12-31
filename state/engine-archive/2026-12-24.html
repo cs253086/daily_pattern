@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Baroque Filigree Volute Matrix">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    background: #000000;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+// --- URL Parameters & Defaults ---
+const params = new URLSearchParams(window.location.search);
+const seedParam = parseInt(params.get('seed'), 10);
+const SEED = isNaN(seedParam) ? 20261224 : seedParam;
+const WIDTH = parseInt(params.get('width'), 10) || 1920;
+const HEIGHT = parseInt(params.get('height'), 10) || 1080;
+const FPS = parseInt(params.get('fps'), 10) || 24;
+const DURATION = parseFloat(params.get('duration')) || 3600;
+const TOTAL_FRAMES_VAL = Math.round(DURATION * FPS);
+
+window.TOTAL_FRAMES = TOTAL_FRAMES_VAL;
+window.currentFrame = 0;
+window.READY = false;
+
+// --- Canvas Setup ---
+const canvas = document.getElementById('canvas');
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+const ctx = canvas.getContext('2d');
+
+// --- Mulberry32 PRNG ---
+function createMulberry32(seed) {
+  let s = seed | 0;
+  return function() {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = createMulberry32(SEED);
+
+function randomRange(min, max) {
+  return min + rng() * (max - min);
+}
+
+// --- Color Palette Generator (Amber, Gold, Terracotta, Ivory, Warm Brown) ---
+function generatePalette(seed) {
+  // Base hues around orange/gold/amber (approx 20 to 50 degrees, plus warm highlights)
+  const baseHue = 25 + rng() * 20;
+  return [
+    `hsl(${baseHue}, 95%, 55%)`,      // Vibrant Amber Gold
+    `hsl(${baseHue + 25}, 90%, 50%)`, // Deep Terracotta
+    `hsl(${baseHue - 15}, 85%, 60%)`, // Warm Light Gold
+    `hsl(${baseHue + 45}, 80%, 45%)`, // Rich Rust / Brown
+    `hsl(42, 100%, 70%)`              // Luminous Ivory/Yellow
+  ];
+}
+const palette = generatePalette(SEED);
+
+// --- Volute / Filigree Structure Generation ---
+// Inspired by Baroque engravings: sweeping curves, symmetrical cartouches, delicate filigree nodes.
+const volutes = [];
+const numVolutes = 28;
+
+for (let i = 0; i < numVolutes; i++) {
+  volutes.push({
+    x: randomRange(WIDTH * 0.15, WIDTH * 0.85),
+    y: randomRange(HEIGHT * 0.15, HEIGHT * 0.85),
+    baseRadius: randomRange(80, 220),
+    arms: Math.floor(randomRange(3, 7)),
+    rotationSpeed: (rng() > 0.5 ? 1 : -1) * randomRange(0.4, 1.2),
+    phase: rng() * Math.PI * 2,
+    morphSpeed: randomRange(0.5, 1.5),
+    colorIndex: Math.floor(rng() * palette.length),
+    depth: rng()
+  });
+}
+
+// --- Background Vignette & Sparkles ---
+const sparkles = [];
+for (let i = 0; i < 60; i++) {
+  sparkles.push({
+    x: rng() * WIDTH,
+    y: rng() * HEIGHT,
+    size: randomRange(1, 3),
+    speedY: randomRange(-10, 10),
+    speedX: randomRange(-10, 10),
+    alpha: randomRange(0.2, 0.7)
+  });
+}
+
+// --- Drawing Helpers ---
+function drawVolute(v, time) {
+  const currentRot = v.phase + time * v.rotationSpeed;
+  const pulse = Math.sin(time * v.morphSpeed + v.phase) * 0.15 + 1.0;
+  const radius = v.baseRadius * pulse;
+  const col = palette[v.colorIndex];
+
+  ctx.save();
+  ctx.translate(v.x, v.y);
+  ctx.rotate(currentRot);
+
+  // Glow underlay (wide, low alpha)
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 6;
+  ctx.globalAlpha = 0.2;
+  ctx.beginPath();
+  drawFiligreePath(v.arms, radius);
+  ctx.stroke();
+
+  // Core stroke (thin, high alpha)
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  drawFiligreePath(v.arms, radius * 0.95);
+  ctx.stroke();
+
+  // Inner ornate flourishes (Cartouche motif)
+  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  for (let a = 0; a < v.arms; a++) {
+    const angle = (a / v.arms) * Math.PI * 2;
+    const nx = Math.cos(angle) * (radius * 0.4);
+    const ny = Math.sin(angle) * (radius * 0.4);
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(nx * 0.5 - ny * 0.3, ny * 0.5 + nx * 0.3, nx, ny);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawFiligreePath(arms, radius) {
+  for (let i = 0; i < arms; i++) {
+    const theta1 = (i / arms) * Math.PI * 2;
+    const theta2 = ((i + 1) / arms) * Math.PI * 2;
+    const midTheta = (theta1 + theta2) / 2;
+
+    const x1 = Math.cos(theta1) * radius;
+    const y1 = Math.sin(theta1) * radius;
+    const x2 = Math.cos(theta2) * radius;
+    const y2 = Math.sin(theta2) * radius;
+
+    // Sweeping Baroque volute curve (C-scroll simulation)
+    const cx = Math.cos(midTheta) * (radius * 1.3);
+    const cy = Math.sin(midTheta) * (radius * 1.3);
+
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(cx, cy, cx * 0.8, cy * 0.8, x2, y2);
+
+    // Inner scroll flourish
+    const innerX = Math.cos(theta1 + 0.3) * (radius * 0.5);
+    const innerY = Math.sin(theta1 + 0.3) * (radius * 0.5);
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(cx * 0.4, cy * 0.4, innerX, innerY);
+  }
+}
+
+// --- Main Render Function ---
+function renderFrame(frameIndex) {
+  const dt = 1 / FPS;
+  const time = frameIndex * dt;
+
+  // 1. Mandatory hard reset: Opaque black background every frame (zero accumulation, zero whiteout)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // 2. Draw subtle background vignette / ambient gold glow fields
+  const grad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, HEIGHT * 0.1, WIDTH / 2, HEIGHT / 2, HEIGHT * 0.8);
+  grad.addColorStop(0, 'rgba(45, 20, 5, 0.4)');
+  grad.addColorStop(0.5, 'rgba(20, 8, 2, 0.2)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // 3. Draw floating background sparkles / dust
+  ctx.fillStyle = palette[4];
+  for (let s of sparkles) {
+    const px = (s.x + Math.sin(time * 0.5 + s.speedX) * 20 + WIDTH) % WIDTH;
+    const py = (s.y + Math.cos(time * 0.5 + s.speedY) * 20 + HEIGHT) % HEIGHT;
+    ctx.globalAlpha = s.alpha * (0.5 + 0.5 * Math.sin(time * 2 + s.x));
+    ctx.beginPath();
+    ctx.arc(px, py, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Evolve and draw Volutes (Unit-level dynamics: per-unit rotation, morphing scale, constant count morphing)
+  // Sort by depth for layered visual richness
+  volutes.sort((a, b) => a.depth - b.depth);
+
+  for (let i = 0; i < volutes.length; i++) {
+    const v = volutes[i];
+    // Gentle drift across frame for evolution over the hour
+    v.x = (v.x + Math.sin(time * 0.1 + i) * 0.15 + WIDTH) % WIDTH;
+    v.y = (v.y + Math.cos(time * 0.1 + i) * 0.15 + HEIGHT) % HEIGHT;
+    drawVolute(v, time);
+  }
+
+  // 5. Central ornate framing cartouche border
+  ctx.save();
+  ctx.strokeStyle = palette[0];
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.4;
+  ctx.strokeRect(60, 60, WIDTH - 120, HEIGHT - 120);
+
+  ctx.strokeStyle = palette[2];
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.3;
+  ctx.strokeRect(72, 72, WIDTH - 144, HEIGHT - 144);
+  ctx.restore();
+}
+
+// --- Required API Methods ---
+window.advanceFrame = function() {
+  renderFrame(window.currentFrame);
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Initialization ---
+window.READY = true;
+</script>
+</body>
+</html>

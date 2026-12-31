@@ -2153,5 +2153,88 @@
     "seedsVerified": "1-15 plus 12345 (16/16 pass); CLI default 12345 ok",
     "nearestNeighbour": "reactiondiffusion",
     "nearestDistance": 0.67
+  },
+  {
+    "date": "2026-12-25",
+    "inspirationSource": "WebSearch (2026-12-25), category: obscure mathematical object / physical phenomenon (open search after a Rayleigh-Benard hexagon-convection search returned only material already logged on 2026-12-11). Conway's Game of Life and its emergent structures: still lifes, oscillators, gliders and Gosper's glider gun, produced by a pure eight-neighbour birth/survival rule. Sources (search snippets only): https://web.mit.edu/sp.268/www/2010/lifeSlides.pdf (Conway's Game of Life lecture slides), https://en.wikipedia.org/wiki/Still_life_(cellular_automaton) (search snippet), https://www.baeldung.com/cs/conways-game-of-life (tutorial summary of gliders and guns).",
+    "idea": "A full-frame 2D Life automaton (B3/S23 on a 64-column torus, one generation every 4 frames) with cells coloured by age through six luma-equal hues, a glow underlay, and periodic 9x9 soup-patch injections to hold live density. A Day & Night variant (B3678/S34678) was also tried. Its steady state was a flat sheet of one colour with black holes, so it was dropped.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Iterated three rounds and stopped (the routine allows about four). Classic Life B3/S23 with 96 columns, 2 patches, 0.32 soup density: validate.js passed on seed 12345 (avgSat 53.6, projectedRise -29.7, compositionDrift 0.084, unitMotionNonRigidFrac 1.0, fastMotion 12.9 vs 4.5, 13 ms/frame), but the rendered frame was a sparse scatter of small gliders and still lifes on black, peakMean about 20. That fails the 2026-11-20 full-and-flourishing rule and the 'few thin structures on black' test. Round 2 (64 columns, 0.40 soup, 3 patches of 9x9 every 6 generations) was still sparse, with mean luma well under house expectations. Round 3 (Day & Night B3678/S34678) filled the frame, but as one flat colour sheet with black holes, which is worse than sparse. Life's own steady state is sparse, so a denser variant would need a different rule family, not a parameter change. Novelty gate not measured: the candidate was removed before the fingerprint step, so no nearest neighbour is reported.",
+    "seedsVerified": "validate.js CLI on seed 12345 (round 1 only; rounds 2 and 3 were checked by rendering frames, not by the battery)",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-26",
+    "inspirationSource": "WebSearch (2026-12-26), category: traditional textile/tiling/ornament tradition from a randomly chosen culture (least recent use). Celtic knotwork construction: bands woven over and under at each crossing, built on a dot grid with bands at 45 degrees that turn off the grid walls. Sources (search snippets only): https://www.scribd.com/doc/245677359/Celtic-Knotwork-Construction-Tutorial, http://mihaloew.guru.s3-website-us-east-1.amazonaws.com/celtic/kw_tutorial.pdf, https://www.calligraphy-skills.com/how-to-draw-celtic-knotwork.html",
+    "idea": "Celtic knotwork as a grid of bands that alternate over/under and bounce off grid walls. Considered as a successor to kolam.html (over/under crossings on a dot lattice), so it would have needed a clearly different composition to pass the novelty gate.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Container restarted mid-run before any engine code existed; the candidate was not started again. Celtic knotwork needs a verified loop-tracing algorithm for the over/under band paths before rendering, and the closest existing engine (kolam.html, over/under crossings on a dot lattice) makes a novelty collision likely. No engine file, validation or novelty measurement was produced today.",
+    "seedsVerified": "none",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-27",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-27), category: traditional textile/tiling/ornament tradition from a randomly chosen culture. Chinese window lattice tracery (lingxing diamond and bubujin step-brocade lattices, Zhaoyu and Suzhou studies): https://www.mdpi.com/2075-5309/16/17/3395 , https://baike.baidu.com/en/item/Chinese%20lattice%20window/885875 , https://atcm.mathandtech.org/EP2009/papers_invited/2812009_17224.pdf",
+    "idea": "Chinese lattice window: crossing strips forming diamond (lingxing) and stepped lattices. Considered and rejected before any build: a straight-strip lattice with crossing families is the same construction as kumiko.html (shipped 2026-11-04, two slat families at +/-45 degrees), so it would collide on composition. The genuinely different candidate, the Binglie ice-crack motif, is a crack partition in the same family as mudcrack.html (shipped 2026-11-21). Neither offered a new construction principle that could clear the novelty gate without a full redesign round, so the day was skipped rather than shipped on a near-duplicate.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "No build. The lattice-strip translation is structurally kumiko.html, and the ice-crack variant is a crack partition like mudcrack.html. No novel construction principle was identified that could be tested within the iteration budget. Popular-format research (WebSearch, 2026-12-27: Playboard, vidIQ, feedspot hypnosis and loop-channel listings; Loop Vision https://www.youtube.com/channel/UC_8Prn-66YJSeJuY662m-kQ) returned only channel stats and no verified ranking, and the loop formats named (hypnotic relaxation, ASMR loops, Loop Vision) are either non-visual or already covered by tunnel, hypnospiral, topomap and kaleidoscope. No uncovered popular format was verified, so no popular-format engine was built.",
+    "seedsVerified": "none",
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-28",
+    "inspirationSource": "Popular-format research (WebSearch, 2026-12-28): retro 3D pipes screensaver loops, https://gridfiti.com/best-youtube-screensavers/ and https://www.screenslate.com/articles/ten-hour-youtube (qualitative, no view counts). Random web inspiration also searched (Penrose / Iranian girih tiling, https://archive.bridgesmathart.org/2024/bridges2024-163.pdf) and set aside: close to hankin and the existing Islamic-star and Penrose engines.",
+    "idea": "Snake-walk tube network on a shared 3D node lattice: fixed-length tails keep total tube length constant while the walks turn and reshape the network.",
+    "engineName": "pipeworks",
+    "outcome": "shipped",
+    "reason": "Popular format (retro 3D pipe screensaver loop) not covered by the pool. Passed validateEngine 16/16 (seeds 1-15 + 12345), the CLI gate, visual look at 2 cycle fractions, and a novelty gate of 0.837 vs pinwheel.",
+    "seedsVerified": "1-15, 12345",
+    "nearestNeighbour": "pinwheel",
+    "nearestDistance": 0.837
+  },
+  {
+    "date": "2026-12-29",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-29), category: random architectural/natural structure (open search). Kirigami tessellations: a flat sheet cut with a periodic pattern of voids deploys into a 3D shape (arXiv 1812.08644, Choi et al., Nature Materials 2019, https://arxiv.org/pdf/1812.08644; spherical compatibility theorem, https://ar5iv.arxiv.org/html/2107.13744). Popular-format research (WebSearch, 2026-12-29): no verified ranking of pattern/screensaver loop videos; the leads (Visual Loop Relax analytics, gridfiti listings, stock loop sites, https://outlierkit.com/channel/visuallooprelax, https://gridfiti.com/?p=7577) only re-surface families the pool covers (tunnel, kaleidoscope, neon/gradient loops), so no uncovered popular format was verified.",
+    "idea": "Kirigami rigid-panel mechanism: a periodic field of square panels joined at corner hinges, each panel rotating as a rigid body with alternating sign, so the black voids between them change shape while the panel area stays fixed.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Not built. The corner-hinged rotating-square mechanism reduces to rotated-square mosaics already in the pool (grid, tessellation, pinwheel, herringbone), so a novelty failure was predicted from the composition. This was a prediction from the existing engines, not a measured fingerprint distance. Popular-format research found no verified uncovered format.",
+    "seedsVerified": 0,
+    "nearestNeighbour": null,
+    "nearestDistance": null
+  },
+  {
+    "date": "2026-12-30",
+    "inspirationSource": "Random Wikipedia article (resolved via open WebSearch, Wikipedia blocked here): Penrose triangle / tribar impossible figure, https://www.mathwords.com/p/penrose_triangle.htm , https://illusionsindex.org/i/impossible-triangle , https://demonstrations.wolfram.com/PenroseTriangle/",
+    "idea": "Penrose tribar lattice: extruded three-arm impossible triangles on a lattice, depth order painted as a cyclic overlap (arm0 over arm1, arm1 over arm2, arm2 over arm0) with arm depths breathing on phases spaced 2pi/3 so total extrusion is constant.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Engine built and passed the 16-seed validateEngine battery (16/16, CLI ok on seed 12345) and looked good at full size in the 4x3 wide-bar layout, but failed the mandatory novelty gate: nearest neighbour lozenge at distance 0.564 (<0.60) in a corpus of 15 freshly fingerprinted engines. Iterations: 3x2 layout (sparse-looking top crop, fixed), 2x2 layout (sparse, violates the full-frame rule, novelty 1.48 vs cascade but rejected for density), 4x3 narrow bars (novelty 0.485 vs lozenge, fail), 4x3 wide bars (0.564 vs lozenge, fail). Round limit reached; the engine file was not committed. Full fingerprint of all 137 engines was not completed (Chrome crashed mid-run at tunnel.html), so the corpus was only partial.",
+    "seedsVerified": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      12345
+    ],
+    "nearestNeighbour": "lozenge",
+    "nearestDistance": 0.564
   }
 ]

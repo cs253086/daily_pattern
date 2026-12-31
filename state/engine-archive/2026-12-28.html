@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Alpine Sunrise Ridges">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas2d"></canvas>
+<script>
+// --- URL Parameters & Defaults ---
+const urlParams = new URLSearchParams(window.location.search);
+const seedParam = parseInt(urlParams.get('seed'), 10);
+const SEED = isNaN(seedParam) ? 20261228 : seedParam;
+const WIDTH = parseInt(urlParams.get('width'), 10) || 1920;
+const HEIGHT = parseInt(urlParams.get('height'), 10) || 1080;
+const FPS = parseInt(urlParams.get('fps'), 10) || 24;
+const DURATION = parseFloat(urlParams.get('duration')) || 3600;
+const SPEED = parseFloat(urlParams.get('speed')) || 1;
+
+window.TOTAL_FRAMES = Math.round(DURATION * FPS);
+window.currentFrame = 0;
+window.READY = false;
+
+// --- Seeded PRNG (Mulberry32) ---
+let prngState = SEED;
+function random() {
+  prngState |= 0; prngState = prngState + 0x6D2B79F5 | 0;
+  let t = Math.imul(prngState ^ prngState >>> 15, 1 | prngState);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function randomRange(min, max) {
+  return min + random() * (max - min);
+}
+
+// --- Canvas 2D Setup ---
+const canvas = document.getElementById('canvas2d');
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+const ctx = canvas.getContext('2d');
+
+// --- Mountain Layer Structures ---
+const numLayers = 6;
+const layers = [];
+
+function initMountainLayers() {
+  for (let i = 0; i < numLayers; i++) {
+    const points = [];
+    const count = 40;
+    const freq1 = randomRange(1.2, 2.5);
+    const freq2 = randomRange(3.5, 6.0);
+    const phase = randomRange(0, 50);
+    const amplitude = randomRange(80, 180);
+    
+    for (let j = 0; j <= count; j++) {
+      const x = (j / count) * WIDTH;
+      // Generate jagged alpine ridgelines
+      const nx = j / count;
+      let yOffset = Math.sin(nx * freq1 * Math.PI + phase) * amplitude +
+                    Math.cos(nx * freq2 * Math.PI * 2.0) * (amplitude * 0.4);
+      // Make peaks sharper
+      yOffset = Math.pow(Math.abs(yOffset / amplitude), 1.2) * Math.sign(yOffset) * amplitude;
+      
+      const baseY = HEIGHT * (0.35 + i * 0.1);
+      points.push({ x: x, y: baseY + yOffset, baseY: baseY + 300 });
+    }
+    
+    // Distinct color palette per layer inspired by sunrise alpine photo
+    // Shifting from warm golden/orange peaks to deep twilight purple/blue valleys
+    const hue = 25 + i * 15; // 25 (warm orange) to ~100
+    const sat = 85 + (i * 2);
+    const light = 45 - i * 3;
+    
+    layers.push({
+      points: points,
+      speed: 0.15 + i * 0.08,
+      amplitude: amplitude,
+      freq1: freq1,
+      freq2: freq2,
+      phase: phase,
+      color: `hsl(${hue}, ${sat}%, ${light}%)`,
+      glowColor: `hsl(${hue + 10}, 100%, 65%)`,
+      z: i
+    });
+  }
+}
+
+// --- Render Frame ---
+function renderFrame() {
+  const t = (window.currentFrame / FPS) * SPEED;
+
+  // Clear background
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Draw vibrant sky gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.6);
+  skyGrad.addColorStop(0, '#ff9020');
+  skyGrad.addColorStop(0.4, '#ff4510');
+  skyGrad.addColorStop(0.8, '#501535');
+  skyGrad.addColorStop(1, '#05020a');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Render mountain layers back to front with glow and independent organic motion
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    
+    // Slow lateral drift and individual vertical breathing/morphing
+    const drift = Math.sin(t * 0.1 + i) * 30;
+    
+    ctx.beginPath();
+    ctx.moveTo(-100, HEIGHT + 100);
+    
+    const pts = layer.points;
+    for (let j = 0; j < pts.length; j++) {
+      const p = pts[j];
+      // Unit-level dynamic motion: each point breathes relative to neighbors
+      const localWave = Math.sin(t * 1.5 + j * 0.5 + i) * 12;
+      const x = p.x + drift;
+      const y = p.y + localWave;
+      if (j === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    
+    ctx.lineTo(WIDTH + 100, HEIGHT + 100);
+    ctx.lineTo(-100, HEIGHT + 100);
+    ctx.closePath();
+
+    // Fill mountain silhouette
+    ctx.fillStyle = layer.color;
+    ctx.fill();
+
+    // Mandatory Glow Effect (Double draw: wide low-alpha stroke + sharp core stroke)
+    ctx.save();
+    // Wide glow underlay
+    ctx.beginPath();
+    for (let j = 0; j < pts.length; j++) {
+      const p = pts[j];
+      const localWave = Math.sin(t * 1.5 + j * 0.5 + i) * 12;
+      const x = p.x + drift;
+      const y = p.y + localWave;
+      if (j === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = layer.glowColor;
+    ctx.lineWidth = 12;
+    ctx.globalAlpha = 0.2;
+    ctx.stroke();
+
+    // Sharp bright core stroke on top
+    ctx.beginPath();
+    for (let j = 0; j < pts.length; j++) {
+      const p = pts[j];
+      const localWave = Math.sin(t * 1.5 + j * 0.5 + i) * 12;
+      const x = p.x + drift;
+      const y = p.y + localWave;
+      if (j === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#ffdfaa';
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.85;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Atmospheric warm light rays / sunbeams filtering through peaks
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let r = 0; r < 5; r++) {
+    const rayX = WIDTH * (0.2 + r * 0.15) + Math.sin(t * 0.2 + r) * 50;
+    const rayGrad = ctx.createLinearGradient(rayX, 0, rayX - 300, HEIGHT);
+    rayGrad.addColorStop(0, 'rgba(255, 200, 100, 0.08)');
+    rayGrad.addColorStop(1, 'rgba(255, 100, 50, 0.0)');
+    
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(rayX - 50, 0);
+    ctx.lineTo(rayX + 50, 0);
+    ctx.lineTo(rayX - 350, HEIGHT);
+    ctx.lineTo(rayX - 250, HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// --- Engine Interface ---
+window.advanceFrame = function() {
+  renderFrame();
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+// --- Initialization ---
+try {
+  initMountainLayers();
+  window.READY = true;
+} catch (e) {
+  console.error("Initialization error:", e);
+  window.READY = true;
+}
+
+</script>
+</body>
+</html>

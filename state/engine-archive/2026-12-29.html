@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Glacial Ice Crystalline Cavern">
+<title>Glacial Ice Crystalline Cavern</title>
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+  // --- URL Query Parameters ---
+  const params = new URLSearchParams(window.location.search);
+  const seedParam = parseInt(params.get('seed') || '20261229', 10);
+  const width = parseInt(params.get('width') || '1920', 10);
+  const height = parseInt(params.get('height') || '1080', 10);
+  const fps = parseInt(params.get('fps') || '24', 10);
+  const duration = parseFloat(params.get('duration') || '3600');
+  const speed = parseFloat(params.get('speed') || '1.0');
+
+  // --- Seeded PRNG (Mulberry32) ---
+  let seed = seedParam;
+  function random() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+
+  function randomRange(min, max) {
+    return min + random() * (max - min);
+  }
+
+  function randomSign() {
+    return random() < 0.5 ? -1 : 1;
+  }
+
+  // --- Canvas Setup ---
+  const canvas = document.getElementById('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // --- Palette Generation (Ice Cavern Theme: Blues, Cyan, Deep Indigo, White-Ice) ---
+  // Palette derived around hues 180 (Cyan) to 230 (Deep Blue), with saturation 80-100%, lightness 40-65%
+  const baseHue = 190 + random() * 40;
+  const colors = [
+    { h: baseHue, s: 95, l: 55 },        // Bright Cyan-Blue
+    { h: baseHue + 30, s: 90, l: 45 },    // Deep Ice Blue
+    { h: baseHue - 35, s: 85, l: 62 },    // Frosty Light Blue
+    { h: baseHue + 60, s: 100, l: 40 },   // Deep Sapphire
+    { h: 210, s: 90, l: 70 }              // Bright Glint
+  ];
+
+  // --- Geometry Construction: Ice Facets & Crystalline Tunnels ---
+  const numClusters = 14;
+  const clusters = [];
+
+  for (let i = 0; i < numClusters; i++) {
+    const cx = randomRange(width * 0.15, width * 0.85);
+    const cy = randomRange(height * 0.15, height * 0.85);
+    const r = randomRange(120, 320);
+    const numPoints = Math.floor(randomRange(6, 12));
+    const points = [];
+    
+    // Per-unit dynamics parameters
+    const spinRate = randomSign() * randomRange(0.4, 1.2);
+    const phaseOffset = randomRange(0, Math.PI * 2);
+    const pulseSpeed = randomRange(1.5, 4.0);
+    const pulseAmp = randomRange(0.08, 0.2);
+
+    for (let j = 0; j < numPoints; j++) {
+      const angle = (j / numPoints) * Math.PI * 2;
+      const dist = r * randomRange(0.6, 1.3);
+      points.push({
+        angle: angle,
+        baseDist: dist,
+        colorIdx: Math.floor(random() * colors.length)
+      });
+    }
+
+    clusters.push({
+      cx, cy, r,
+      points,
+      spinRate,
+      phaseOffset,
+      pulseSpeed,
+      pulseAmp,
+      color: colors[i % colors.length]
+    });
+  }
+
+  // Secondary floating crystal shards for rich foreground/background layers
+  const numShards = 45;
+  const shards = [];
+  for (let i = 0; i < numShards; i++) {
+    shards.push({
+      x: randomRange(0, width),
+      y: randomRange(0, height),
+      size: randomRange(15, 60),
+      sides: Math.floor(randomRange(3, 6)),
+      angle: randomRange(0, Math.PI * 2),
+      rotSpeed: randomSign() * randomRange(0.5, 1.8),
+      driftX: randomSign() * randomRange(10, 30),
+      driftY: randomSign() * randomRange(10, 30),
+      phase: randomRange(0, Math.PI * 2),
+      color: colors[Math.floor(random() * colors.length)]
+    });
+  }
+
+  // --- Animation State ---
+  let currentFrame = 0;
+  const dt = 1 / fps;
+  const totalFrames = Math.round(duration * fps);
+
+  // --- Required Globals ---
+  window.TOTAL_FRAMES = totalFrames;
+  window.currentFrame = 0;
+  window.READY = true;
+
+  function HSLString(c, alpha) {
+    return `hsla(${c.h}, ${c.s}%, ${c.l}%, ${alpha})`;
+  }
+
+  function renderFrame(frameIdx) {
+    const time = frameIdx * dt * speed;
+
+    // 1. Mandatory hard reset: Full black clear every frame (no light accumulation)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. Draw ambient background glow fields (Cavern depth)
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    
+    // Subtle shifting light shafts
+    for (let i = 0; i < 4; i++) {
+      const gradX = width * (0.2 + 0.2 * i) + Math.sin(time * 0.3 + i) * 100;
+      const gradY = height * 0.5 + Math.cos(time * 0.25 + i) * 80;
+      const gradR = 600 + Math.sin(time * 0.5 + i) * 100;
+      
+      const lg = ctx.createRadialGradient(gradX, gradY, 20, gradX, gradY, gradR);
+      const col = colors[i % colors.length];
+      lg.addColorStop(0, HSLString(col, 0.15));
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.restore();
+
+    // 3. Draw Crystalline Clusters (Unit-level dynamics: per-unit rotation, breathing/pulsing, travelling waves)
+    clusters.forEach((cluster, idx) => {
+      ctx.save();
+      
+      // Travelling wave across cluster units keyed to position and time
+      const clusterPulse = 1.0 + Math.sin(time * cluster.pulseSpeed + cluster.phaseOffset) * cluster.pulseAmp;
+      const currentSpin = cluster.phaseOffset + time * cluster.spinRate;
+
+      ctx.translate(cluster.cx, cluster.cy);
+      ctx.rotate(currentSpin);
+      ctx.scale(clusterPulse, clusterPulse);
+
+      // Render connected cavern facets with glow technique (double pass: wide glow + crisp core)
+      // Pass 1: Glow / Soft Underlay
+      ctx.beginPath();
+      cluster.points.forEach((pt, j) => {
+        const waveDist = pt.baseDist * (1.0 + 0.15 * Math.sin(time * 3.0 + j + cluster.phaseOffset));
+        const px = Math.cos(pt.angle) * waveDist;
+        const py = Math.sin(pt.angle) * waveDist;
+        if (j === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+
+      const col = cluster.color;
+      ctx.fillStyle = HSLString(col, 0.12);
+      ctx.fill();
+
+      // Soft glow stroke
+      ctx.strokeStyle = HSLString(col, 0.25);
+      ctx.lineWidth = 12;
+      ctx.lineJoin = 'bevel';
+      ctx.stroke();
+
+      // Pass 2: Crisp core stroke & fill highlights
+      ctx.strokeStyle = HSLString({ h: col.h, s: col.s, l: Math.min(85, col.l + 20) }, 0.85);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Inner crystal lattice lines connecting to center
+      cluster.points.forEach((pt, j) => {
+        if (j % 2 === 0) {
+          const waveDist = pt.baseDist * (1.0 + 0.15 * Math.sin(time * 3.0 + j + cluster.phaseOffset));
+          const px = Math.cos(pt.angle) * waveDist;
+          const py = Math.sin(pt.angle) * waveDist;
+          
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = HSLString(col, 0.4);
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      });
+
+      ctx.restore();
+    });
+
+    // 4. Draw Floating Crystalline Shards (Foreground and midground ice needles)
+    shards.forEach((shard, idx) => {
+      ctx.save();
+      
+      // Gentle floating drift
+      const xPos = shard.x + Math.sin(time * 0.5 + shard.phase) * shard.driftX;
+      const yPos = shard.y + Math.cos(time * 0.4 + shard.phase) * shard.driftY;
+      const currentRot = shard.angle + time * shard.rotSpeed;
+
+      ctx.translate(xPos, yPos);
+      ctx.rotate(currentRot);
+
+      // Draw polygon shard
+      ctx.beginPath();
+      for (let s = 0; s < shard.sides; s++) {
+        const a = (s / shard.sides) * Math.PI * 2;
+        const sx = Math.cos(a) * shard.size;
+        const sy = Math.sin(a) * shard.size * 0.6; // elongated crystal look
+        if (s === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+
+      // Glow pass
+      ctx.strokeStyle = HSLString(shard.color, 0.22);
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Core fill & stroke
+      ctx.fillStyle = HSLString(shard.color, 0.2);
+      ctx.fill();
+
+      ctx.strokeStyle = HSLString({ h: shard.color.h, s: shard.color.s, l: 80 }, 0.8);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    });
+
+    // 5. Ambient Luminous Dust / Ice Specks
+    ctx.save();
+    for (let i = 0; i < 30; i++) {
+      // Deterministic pseudo-random position based on frame and index
+      const px = (Math.sin(i * 12.9898 + frameIdx * 0.005 * speed) * 43758.5453) % 1;
+      const py = (Math.cos(i * 78.233 + frameIdx * 0.004 * speed) * 43758.5453) % 1;
+      const x = Math.abs(px) * width;
+      const y = Math.abs(py) * height;
+      const radius = 1.5 + (i % 3);
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = HSLString(colors[i % colors.length], 0.7);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // --- External Control Interface ---
+  window.advanceFrame = function() {
+    renderFrame(window.currentFrame);
+    window.currentFrame++;
+    if (window.currentFrame >= window.TOTAL_FRAMES) {
+      window.currentFrame = 0; // Loop seamlessly
+    }
+  };
+
+  window.advanceFrames = function(n) {
+    for (let i = 0; i < n; i++) {
+      window.advanceFrame();
+    }
+  };
+
+  // Initial draw to ready state
+  window.advanceFrame();
+
+</script>
+</body>
+</html>

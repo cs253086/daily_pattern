@@ -9830,3 +9830,49 @@ track already in that list while an unused candidate exists. Candidates come fro
 nine calm genres and three orderings, not one popularity page. If every candidate
 has been used, the oldest one is repeated and the log says `REPEAT`. Dry runs
 (`DRY_RUN=1`) don't write the history file.
+
+## Glossy 3D pipe network (`pipeworks.html`) — 2026-12-28
+
+Popular-format engine (CLAUDE.md 2026-11-09 requirement). Format: the retro
+3D "pipes" screensaver, an endless loop of glossy tubes that grow across a
+lattice, turn at right angles and fill the screen. Sources (search snippets
+only): https://gridfiti.com/best-youtube-screensavers/ (retro Windows 3D
+pipe and maze screensavers among YouTube loops),
+https://www.screenslate.com/articles/ten-hour-youtube (the 3D pipe
+screensaver as a sought-after loop). No view counts were available, so the
+ranking is qualitative. The pool had no tube-network engine.
+
+**Construction**: sixteen "snakes" walk one shared 3D node lattice (21 x 11
+x 7 nodes). A head extends one node per step, usually straight with a bias,
+otherwise turns at a right angle, never reverses, and never enters an owned
+node, so tubes cannot overlap. Each snake's tail is trimmed to a fixed 42
+nodes. Snakes start pre-grown to full length, so the network holds its full
+tube length from frame 0. Oblique projection with z running up-right, sized
+so the lattice fills a 16:9 frame.
+
+**Brightness and coverage**: total tube length is constant by construction.
+Hues are luma-equal per snake. A fixed axis shade (X lighter, Z darker) gives
+the tubes depth. A trapped snake respawns as a whole unit. Cycle resets
+replace the walks but keep counts and hues.
+
+**Motion**: each snake steps on its own frame phase, so neighbouring tubes
+are always moving relative to each other, which the unit-motion gate needs.
+The composition keeps changing as the walks turn.
+
+**Verified**: the 16-seed battery (seeds 1-15 plus 12345) passes 16/16 via
+validateEngine(). avgSat 70.7-82.2 (vs 22), projectedRise -28.3 to +38.6 (vs
+50; seed 6 is the highest at +38.6), compositionDrift 0.034-0.047 (vs 0.015),
+unitMotionNonRigidFrac 1.0 on every seed, fastMotion 7.4-19.2 against floors
+of 6.0-6.8 (seed 8 is the thinnest, 7.43 vs 6.73), avgMsPerFrame 10.8-14.5.
+`node src/validate.js` on seed 12345 is ok (projectedRise 5.3,
+compositionDrift 0.0432, unitMotionNonRigidFrac 1.0, fastMotion 10.32 vs floor
+6.4). Frames at seeds 12345 (frames 261 and 783) were rendered and looked at:
+bold, saturated, dense tube networks filling the frame on black, with no
+whiteout and no blank corners.
+
+**Novelty gate**: measured against all 135 engines in `engines/manual/` (pool
+fingerprinted fresh on seeds 1 and 7, frames 200/600/1000; the committed cache
+was not updated). Nearest neighbour is `pinwheel` at distance **0.837** (next
+`rosenspikes` 1.301, `topomap` 1.344). A clean pass above the 0.60 threshold.
+
+`ENGINE_SUBJECTS`: `pipeworks: 'Glossy 3D Pipe Network'` in `src/metadata.js`.

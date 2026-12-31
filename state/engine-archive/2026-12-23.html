@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Amber Velvet Rose Spiral">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+<script>
+(function() {
+  'use strict';
+
+  // 1. URL Query Params & Setup
+  const params = new URLSearchParams(window.location.search);
+  const seedVal = parseInt(params.get('seed') || '20261223', 10);
+  const width = parseInt(params.get('width') || '1920', 10);
+  const height = parseInt(params.get('height') || '1080', 10);
+  const fps = parseInt(params.get('fps') || '24', 10);
+  const duration = parseFloat(params.get('duration') || '3600');
+  const speed = parseFloat(params.get('speed') || '1');
+
+  window.TOTAL_FRAMES = Math.round(duration * fps);
+  window.currentFrame = 0;
+  window.READY = false;
+
+  // Mulberry32 PRNG
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(seedVal);
+
+  const canvas = document.getElementById('cvs');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // HSL to RGB helper returning string
+  function hsl(h, s, l, a = 1) {
+    return `hsla(${h % 360}, ${s}%, ${l}%, ${a})`;
+  }
+
+  // Precompute rich luminous petals and spiral structures for high performance and zero per-frame allocation
+  const numPetalLayers = 8;
+  const petalsPerLayer = 12;
+  const elements = [];
+
+  // Generate multi-tiered spiral rosette structures inspired by the amber rose photograph
+  for (let l = 0; l < numPetalLayers; l++) {
+    const count = petalsPerLayer + l * 3;
+    const tierRadius = 60 + l * 55;
+    for (let p = 0; p < count; p++) {
+      const baseAngle = (p / count) * Math.PI * 2 + l * 0.3;
+      elements.push({
+        layer: l,
+        index: p,
+        baseAngle: baseAngle,
+        baseRadius: tierRadius,
+        size: 90 + l * 25,
+        aspect: 0.6 + rnd() * 0.2,
+        hue: (20 + l * 6 + rnd() * 10) % 360,
+        sat: 90 + rnd() * 10,
+        light: 45 + (l / numPetalLayers) * 15,
+        spinSpeed: (0.6 + rnd() * 0.8) * (rnd() < 0.5 ? 1 : -1),
+        breatheFreq: 1.5 + rnd() * 2.0,
+        breatheAmp: 0.12 + rnd() * 0.1,
+        phaseOffset: rnd() * Math.PI * 2
+      });
+    }
+  }
+
+  // Background ambient glowing nodes to fill the deep black canvas with rich amber atmosphere
+  const ambientOrbs = [];
+  for (let i = 0; i < 40; i++) {
+    ambientOrbs.push({
+      x: (rnd() - 0.5) * width * 0.8,
+      y: (rnd() - 0.5) * height * 0.8,
+      r: 150 + rnd() * 300,
+      hue: 25 + rnd() * 25,
+      sat: 95,
+      light: 50,
+      alpha: 0.08 + rnd() * 0.08,
+      speed: 0.4 + rnd() * 0.8,
+      angle: rnd() * Math.PI * 2
+    });
+  }
+
+  function renderFrame(frame) {
+    const t = (frame / fps) * speed;
+
+    // Full opaque black clear every frame (mandatory safety against whiteout)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+
+    // Global slow breathing and rotation of the entire arrangement to satisfy evolution & movement rules
+    const globalRot = t * 0.15;
+    const globalScale = 1.0 + Math.sin(t * 0.5) * 0.04;
+
+    // Draw ambient background glow orbs
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < ambientOrbs.length; i++) {
+      const orb = ambientOrbs[i];
+      const ox = orb.x + Math.sin(t * orb.speed + orb.angle) * 40;
+      const oy = orb.y + Math.cos(t * orb.speed * 0.8 + orb.angle) * 40;
+      const currentR = orb.r * (0.9 + Math.sin(t * 1.2 + orb.angle) * 0.1);
+
+      const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, currentR);
+      grad.addColorStop(0, hsl(orb.hue, orb.sat, orb.light, orb.alpha));
+      grad.addColorStop(1, hsl(orb.hue, orb.sat, orb.light, 0));
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, currentR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Draw core petals and spiral tiers with mandatory dual-pass glow (no accumulation)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(globalRot);
+    ctx.scale(globalScale, globalScale);
+
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+
+      // Unit-level dynamics: individual phase-shifted breathing, orbiting and rotation
+      const localTime = t * el.breatheFreq + el.phaseOffset;
+      const radiusMod = el.baseRadius * (1.0 + Math.sin(localTime) * el.breatheAmp);
+      const angleMod = el.baseAngle + Math.sin(t * el.spinSpeed * 0.5 + el.phaseOffset) * 0.3;
+
+      const px = Math.cos(angleMod) * radiusMod;
+      const py = Math.sin(angleMod) * radiusMod;
+
+      const currentSize = el.size * (0.9 + Math.cos(localTime * 0.7) * 0.15);
+      const rotationAngle = angleMod + Math.sin(t * el.spinSpeed + el.phaseOffset) * 0.5;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rotationAngle);
+
+      // Composition evolution over time: slow hue modulation across the hour
+      const currentHue = (el.hue + Math.sin(t * 0.1 + el.layer) * 15 + 360) % 360;
+
+      // PASS 1: Wide low-alpha glow stroke (bloom without accumulation)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, currentSize, currentSize * el.aspect, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = hsl(currentHue, el.sat, el.light + 10, 0.22);
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      // PASS 2: Secondary soft ambient fill
+      ctx.fillStyle = hsl(currentHue, el.sat - 10, el.light - 10, 0.35);
+      ctx.fill();
+
+      // PASS 3: Crisp luminous core stroke
+      ctx.beginPath();
+      ctx.ellipse(0, 0, currentSize, currentSize * el.aspect, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = hsl(currentHue + 10, 100, 62, 0.9);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Draw central golden stamen / pistil burst for rich visual focus
+    const coreSpikes = 24;
+    for (let s = 0; s < coreSpikes; s++) {
+      const a = (s / coreSpikes) * Math.PI * 2 + t * 0.4;
+      const len = 35 + Math.sin(t * 3.0 + s) * 12;
+      const sx = Math.cos(a) * 15;
+      const sy = Math.sin(a) * 15;
+      const ex = Math.cos(a) * (15 + len);
+      const ey = Math.sin(a) * (15 + len);
+
+      // Glow pass
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = hsl(45, 100, 65, 0.25);
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Core pass
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.strokeStyle = hsl(50, 100, 85, 0.95);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Expose required API
+  window.TOTAL_FRAMES = Math.round(duration * fps);
+  window.advanceFrame = function() {
+    renderFrame(window.currentFrame);
+    window.currentFrame++;
+  };
+
+  window.advanceFrames = function(n) {
+    for (let i = 0; i < n; i++) {
+      window.advanceFrame();
+    }
+  };
+
+  window.READY = true;
+
+})();
+</script>
+</body>
+</html>
