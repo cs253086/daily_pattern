@@ -2236,5 +2236,16 @@
     ],
     "nearestNeighbour": "lozenge",
     "nearestDistance": 0.564
+  },
+  {
+    "date": "2026-12-31",
+    "inspirationSource": "Random web inspiration (WebSearch, 2026-12-31), category: traditional textile/tiling/ornament tradition from a randomly chosen culture (open search, Wikipedia blocked). Unicursal labyrinth of the Chartres type: one continuous path with no branches, winding into a centre and back out. Sources (search snippets): https://www.ams.org/samplings/feature-column/fc-2015-10 (hidden symmetries of labyrinths), https://www.math.stonybrook.edu/~tony/whatsnew/oct15/labyrinths.html (Chartres/Reims/Sens topology), https://archive.bridgesmathart.org/2007/bridges2007-405.html. The search gave no compass-and-straightedge construction, so the engine used a point-symmetric double Archimedean spiral, the unicursal form the search described.",
+    "idea": "Point-symmetric double spiral: arm A walked inward, a bridge across the centre, arm B (its point reflection) walked outward. Lanes interleave at half a pitch and never cross. Rendered as thick luma-matched lanes with a hue sweep along the path, a travelling ripple, zero-sum width waves (3 whole cycles per path, uniform arc-length sampling) and a fixed-length highlight window. A different construction from hilbertweave/dragonfold (grid-filling paths) and kolam/tabletweave (narrow-lane weaves).",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Novelty gate failed on both measured compositions. Design 1 (2x2 grid of identical centred double spirals, 4-5 turns; 16/16 battery PASS, CLI ok on 12345 with projectedRise -7.9, compositionDrift 0.0288, unitMotionNonRigidFrac 1.0, fastMotion 23.8 vs floor 6.7): nearest neighbour timestables at distance 0.548 (next harmonograph 0.591), below the 0.60 minimum. Design 2 (three scattered, unequal-size spirals, 3.5-5.5 turns, rejection-sampled to break grid periodicity): nearest neighbour temari at 0.389 (next wireframe 0.496), worse. The double spiral reads as a centred swirl on black, the same archetype as several pool engines, and moving from grid to scatter did not separate it. Two of the routine's rounds were used; no engine file was committed. Popular-format research (WebSearch, 2026-12-31): results were stock-footage listings and generic lists (vecteezy, depositphotos), plus retro pipes/DVD screensavers (gridfiti, screenslate, 2020). No view-count ranking was available, so no popular-format engine was built.",
+    "seedsVerified": "Design 1: validateEngine 16/16 (seeds 1-15 plus 12345). Design 2: not battery-verified (visual check at seeds 7 and 3 only, plus the novelty gate).",
+    "nearestNeighbour": "timestables (design 1, 0.548); temari (design 2, 0.389)",
+    "nearestDistance": 0.389
   }
 ]
