@@ -376,7 +376,7 @@ export function buildMetadata(info = {}) {
   const keywordTitles = String(process.env.TITLE_KEYWORDS ?? '1') !== '0';
   const longTitle = clampTitle(searchStyle
     ? (keywordTitles
-      ? `${subject} | ${durLabel.search} ${mood} Visuals for Sleep & Focus`
+      ? `${subject} | ${durLabel.search} ${info.hasAudio ? 'Visuals and Music' : 'Visuals'} for Sleep and Focus`
       : `${subject} ${durLabel.search} Video`)
     : `${mood} ${subject}`);
 
