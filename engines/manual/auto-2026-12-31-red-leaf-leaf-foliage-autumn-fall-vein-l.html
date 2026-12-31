@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Crimson Leaf Vein Labyrinth">
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="c2d"></canvas>
+<script>
+// --- URL PARAMS & DEFAULTS ---
+const params = new URLSearchParams(window.location.search);
+const seed = parseInt(params.get('seed')) || 20261231;
+const width = parseInt(params.get('width')) || 1920;
+const height = parseInt(params.get('height')) || 1080;
+const fps = parseInt(params.get('fps')) || 24;
+const duration = parseFloat(params.get('duration')) || 3600;
+const speed = parseFloat(params.get('speed')) || 1.0;
+
+window.TOTAL_FRAMES = Math.round(duration * fps);
+window.currentFrame = 0;
+window.READY = false;
+
+// --- PRNG (Mulberry32) ---
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+}
+const rng = mulberry32(seed);
+
+// --- SETUP CANVAS 2D ---
+const canvas = document.getElementById('c2d');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
+
+// --- GENERATE COMPLEX LEAF VEIN NETWORK ---
+// To avoid brightness accumulation and whiteout, we fully clear every frame 
+// and draw glowing leaf structures with rich saturated jewel-tone palettes.
+const veins = [];
+const leafCount = 36;
+
+for (let i = 0; i < leafCount; i++) {
+  let angle = (i / leafCount) * Math.PI * 2 + rng() * 0.3;
+  let dist = 120 + rng() * 350;
+  let scale = 1.2 + rng() * 1.5;
+  let speedRot = 0.3 + rng() * 0.8;
+  if (rng() < 0.5) speedRot *= -1;
+
+  // Generate vein ribs for each abstract leaf motif
+  let ribs = [];
+  let ribCount = 14;
+  for (let r = 0; r < ribCount; r++) {
+    let t = r / (ribCount - 1);
+    ribs.push({
+      t: t,
+      length: (Math.sin(t * Math.PI) * 220 + 40) * scale,
+      angleOffset: (t - 0.5) * 1.2,
+      freq: 2.0 + rng() * 3.0,
+      phase: rng() * Math.PI * 2
+    });
+  }
+
+  veins.push({
+    x: width / 2 + Math.cos(angle) * dist,
+    y: height / 2 + Math.sin(angle) * dist,
+    baseAngle: angle,
+    speedRot: speedRot,
+    scale: scale,
+    ribs: ribs,
+    hue: 350 + rng() * 30 // Deep saturated reds, crimsons, magenta, gold accents
+  });
+}
+
+window.READY = true;
+
+// --- RENDER FRAME ---
+function renderFrame(frameIndex) {
+  let dt = 1 / fps;
+  let time = (frameIndex / fps) * speed;
+
+  // MANDATORY HARD CLEAR: Zero accumulation risk, zero whiteout.
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+
+  // Draw vibrant background ambient glow fields
+  for (let i = 0; i < 6; i++) {
+    let cx = width / 2 + Math.sin(time * 0.2 + i * 1.2) * 400;
+    let cy = height / 2 + Math.cos(time * 0.15 + i * 0.9) * 250;
+    let grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 500);
+    let h = (i * 55 + time * 10) % 360;
+    grad.addColorStop(0, `hsla(${h}, 95%, 45%, 0.12)`);
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // Render glowing leaf vein structures with unit-level independent dynamics
+  for (let i = 0; i < veins.length; i++) {
+    let leaf = veins[i];
+    
+    // Orbital drift & independent per-unit motion
+    let currentAngle = leaf.baseAngle + time * leaf.speedRot * 0.2;
+    let currentDist = 180 + Math.sin(time * 0.6 + i) * 80;
+    let lx = width / 2 + Math.cos(currentAngle) * currentDist;
+    let ly = height / 2 + Math.sin(currentAngle) * currentDist;
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(currentAngle + Math.sin(time * 0.8 + i) * 0.3);
+
+    let pulse = 1.0 + Math.sin(time * 1.5 + i * 0.5) * 0.1;
+    ctx.scale(leaf.scale * pulse, leaf.scale * pulse);
+
+    // Draw central spine
+    ctx.beginPath();
+    ctx.moveTo(0, 150);
+    ctx.quadraticCurveTo(20, 0, 0, -180);
+    
+    // Glow layer (soft wide stroke underlay)
+    ctx.strokeStyle = `hsla(${leaf.hue}, 95%, 55%, 0.18)`;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    // Core bright layer
+    ctx.strokeStyle = `hsla(${leaf.hue + 15}, 90%, 65%, 0.85)`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Draw lateral ribs / veins with wave dynamics
+    for (let r = 0; r < leaf.ribs.length; r++) {
+      let rib = leaf.ribs[r];
+      let yPos = 120 - rib.t * 260;
+      let wave = Math.sin(time * rib.freq + rib.phase) * 12;
+
+      ctx.beginPath();
+      ctx.moveTo(0, yPos);
+      let targetX = rib.length * Math.cos(rib.angleOffset);
+      let targetY = yPos + wave + rib.length * Math.sin(rib.angleOffset) * 0.5;
+      
+      ctx.quadraticCurveTo(targetX * 0.5, yPos - 20 + wave, targetX, targetY);
+
+      // Glow pass
+      ctx.strokeStyle = `hsla(${leaf.hue - 20}, 90%, 50%, 0.15)`;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Core pass
+      ctx.strokeStyle = `hsla(${leaf.hue + 30}, 95%, 70%, 0.75)`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Secondary branching veinlets for rich texture
+      ctx.beginPath();
+      ctx.moveTo(targetX * 0.6, (yPos + targetY) * 0.5);
+      ctx.lineTo(targetX * 0.9, targetY + 15);
+      ctx.strokeStyle = `hsla(45, 95%, 65%, 0.5)`; // Golden vein highlight
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// --- API EXPORTS REQUIRED BY HARNESS ---
+window.advanceFrame = function() {
+  renderFrame(window.currentFrame);
+  window.currentFrame++;
+};
+
+window.advanceFrames = function(n) {
+  for (let i = 0; i < n; i++) {
+    window.advanceFrame();
+  }
+};
+
+</script>
+</body>
+</html>
