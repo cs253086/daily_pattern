@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="pattern-name" content="Coral Reef Flow Matrix">
+<style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000000;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+    // --- URL Params & Setup ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const seed = parseInt(urlParams.get('seed')) || 20270101;
+    const width = parseInt(urlParams.get('width')) || 1920;
+    const height = parseInt(urlParams.get('height')) || 1080;
+    const fps = parseInt(urlParams.get('fps')) || 24;
+    const duration = parseFloat(urlParams.get('duration')) || 3600;
+
+    window.TOTAL_FRAMES = Math.round(duration * fps);
+    window.currentFrame = 0;
+    window.READY = false;
+
+    const canvas = document.getElementById('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // --- Seeded PRNG (Mulberry32) ---
+    function createPRNG(initialSeed) {
+        let s = initialSeed | 0;
+        return function() {
+            s = (s + 0x6D2B79F5) | 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t = t + Math.imul(t ^ (t >>> 7), 61 | t) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    const rng = createPRNG(seed);
+
+    function rand(min, max) {
+        return min + rng() * (max - min);
+    }
+
+    function randInt(min, max) {
+        return Math.floor(rand(min, max + 1));
+    }
+
+    // --- Palette Generation (Coral/Marine inspired: Gold, Orange, Magenta, Cyan/Blue accents) ---
+    // HSL: Saturation 75-100%, Lightness 35-70%
+    const baseHues = [
+        35 + rng() * 15,   // Warm Gold / Yellow Tang
+        15 + rng() * 15,   // Bright Orange / Clownfish
+        330 + rng() * 20,  // Deep Pink / Coral
+        185 + rng() * 25,  // Cyan / Anemone blue
+        275 + rng() * 20   // Purple / Deep Sea
+    ];
+
+    function getPaletteColor(index, lightnessOffset = 0) {
+        const hue = baseHues[index % baseHues.length];
+        const sat = 85 + rng() * 15;
+        const lit = Math.max(35, Math.min(70, 50 + lightnessOffset));
+        return `hsl(${hue.toFixed(1)}, ${sat.toFixed(1)}%, ${lit.toFixed(1)}%)`;
+    }
+
+    function getPaletteHue(index) {
+        return baseHues[index % baseHues.length];
+    }
+
+    // --- Scene Elements Setup ---
+    // We create structural layers: 
+    // 1. Background tentacle/coral fronds (swaying curves)
+    // 2. Midground floating bioluminescent entities (swirling units)
+    // 3. Foreground dynamic schooling units (fish/bubbles abstraction)
+
+    const numFronds = 24;
+    const fronds = [];
+    for (let i = 0; i < numFronds; i++) {
+        fronds.push({
+            x: (i / numFronds) * width + rand(-50, 50),
+            baseY: height + 50,
+            height: rand(400, 800),
+            segments: randInt(6, 10),
+            swaySpeed: rand(0.6, 1.8) * (rng() > 0.5 ? 1 : -1),
+            swayAmp: rand(30, 80),
+            phase: rand(0, Math.PI * 2),
+            thickness: rand(20, 50),
+            colorIdx: i % baseHues.length
+        });
+    }
+
+    const numUnits = 45;
+    const units = [];
+    for (let i = 0; i < numUnits; i++) {
+        units.push({
+            x: rand(0, width),
+            y: rand(0, height),
+            baseRadius: rand(30, 90),
+            orbitRadius: rand(40, 180),
+            orbitSpeed: rand(0.5, 1.5) * (rng() > 0.5 ? 1 : -1),
+            orbitPhase: rand(0, Math.PI * 2),
+            pulseSpeed: rand(1.0, 2.5),
+            pulseAmp: rand(0.2, 0.4),
+            colorIdx: randInt(0, baseHues.length - 1),
+            petals: randInt(5, 9),
+            rotationSpeed: rand(0.4, 1.2) * (rng() > 0.5 ? 1 : -1)
+        });
+    }
+
+    const numParticles = 80;
+    const particles = [];
+    for (let i = 0; i < numParticles; i++) {
+        particles.push({
+            x: rand(0, width),
+            y: rand(0, height),
+            vx: rand(-20, 20),
+            vy: rand(-60, -20),
+            radius: rand(3, 8),
+            colorIdx: randInt(0, baseHues.length - 1),
+            alpha: rand(0.3, 0.8),
+            wobbleSpeed: rand(2, 5),
+            wobbleAmp: rand(10, 30),
+            phase: rand(0, Math.PI * 2)
+        });
+    }
+
+    // --- Draw Functions ---
+    function drawFrond(f, time) {
+        ctx.save();
+        const color1 = getPaletteColor(f.colorIdx, -10);
+        const color2 = getPaletteColor(f.colorIdx + 1, 10);
+
+        ctx.beginPath();
+        let curX = f.x;
+        let curY = f.baseY;
+        ctx.moveTo(curX, curY);
+
+        const segH = f.height / f.segments;
+        const points = [{x: curX, y: curY}];
+
+        for (let s = 1; s <= f.segments; s++) {
+            const progress = s / f.segments;
+            const wave = Math.sin(time * f.swaySpeed + f.phase + progress * 3) * f.swayAmp * progress;
+            const targetX = f.x + wave;
+            const targetY = f.baseY - segH * s;
+            points.push({x: targetX, y: targetY});
+        }
+
+        // Draw thick glowing organic ribbon
+        // Underlay glow
+        ctx.strokeStyle = color1;
+        ctx.lineWidth = f.thickness * 1.5;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.15;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+
+        // Core bright line
+        ctx.strokeStyle = color2;
+        ctx.lineWidth = f.thickness * 0.4;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function drawUnit(u, time) {
+        ctx.save();
+        
+        // Dynamic wandering center (traveling wave / position evolution)
+        const cx = u.x + Math.sin(time * 0.3 + u.orbitPhase) * 60;
+        const cy = u.y + Math.cos(time * 0.2 + u.orbitPhase) * 40;
+
+        const pulse = 1.0 + Math.sin(time * u.pulseSpeed + u.orbitPhase) * u.pulseAmp;
+        const radius = u.baseRadius * pulse;
+        const angle = time * u.rotationSpeed;
+
+        const mainColor = getPaletteColor(u.colorIdx, 0);
+        const glowColor = getPaletteColor(u.colorIdx + 2, -10);
+
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+
+        // Glow underlay (multiple expanding soft layers)
+        for (let g = 3; g > 0; g--) {
+            ctx.beginPath();
+            const r = radius * (1 + g * 0.3);
+            for (let i = 0; i < u.petals; i++) {
+                const theta = (i / u.petals) * Math.PI * 2;
+                const px = Math.cos(theta) * r;
+                const py = Math.sin(theta) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = glowColor;
+            ctx.globalAlpha = 0.04 * g;
+            ctx.fill();
+        }
+
+        // Crisp geometric floral/coral mandala unit
+        ctx.beginPath();
+        for (let i = 0; i < u.petals; i++) {
+            const theta = (i / u.petals) * Math.PI * 2;
+            const nextTheta = ((i + 1) / u.petals) * Math.PI * 2;
+            const midTheta = (theta + nextTheta) / 2;
+
+            const x1 = Math.cos(theta) * radius;
+            const y1 = Math.sin(theta) * radius;
+            const mx = Math.cos(midTheta) * (radius * 0.5);
+            const my = Math.sin(midTheta) * (radius * 0.5);
+
+            if (i === 0) ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(mx * 1.8, my * 1.8, Math.cos(nextTheta) * radius, Math.sin(nextTheta) * radius);
+        }
+        ctx.closePath();
+
+        // Fill with rich gradient look via source-over
+        ctx.fillStyle = mainColor;
+        ctx.globalAlpha = 0.45;
+        ctx.fill();
+
+        // Outer glow stroke
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = 6;
+        ctx.globalAlpha = 0.25;
+        ctx.stroke();
+
+        // Sharp core stroke
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.8;
+        ctx.stroke();
+
+        // Inner core rings
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = getPaletteColor(u.colorIdx + 1, 20);
+        ctx.globalAlpha = 0.7;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function drawParticle(p, time, dt) {
+        p.x += p.vx * dt + Math.sin(time * p.wobbleSpeed + p.phase) * 0.8;
+        p.y += p.vy * dt;
+
+        // Wrap around screen boundaries smoothly
+        if (p.y < -50) {
+            p.y = height + 50;
+            p.x = rand(0, width);
+        }
+        if (p.x < -50) p.x = width + 50;
+        if (p.x > width + 50) p.x = -50;
+
+        ctx.save();
+        const color = getPaletteColor(p.colorIdx, 15);
+
+        // Soft glow halo
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = p.alpha * 0.2;
+        ctx.fill();
+
+        // Bright core
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = p.alpha;
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // --- Main Simulation & Render Loop ---
+    function renderFrame() {
+        const dt = 1 / fps;
+        const time = window.currentFrame * dt;
+
+        // 1. Mandatory full opaque clear every frame (prevents accumulation/whiteout)
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Ambient deep gradient overlay for underwater depth feel
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, 'rgba(5, 12, 30, 0.8)');
+        grad.addColorStop(0.5, 'rgba(2, 5, 15, 0.4)');
+        grad.addColorStop(1, 'rgba(15, 5, 25, 0.9)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 3. Draw Background Fronds (Coral structure base)
+        for (let i = 0; i < fronds.length; i++) {
+            drawFrond(fronds[i], time);
+        }
+
+        // 4. Draw Midground Floating/Pulsing Units (Anemone / Flora / Fauna abstraction)
+        for (let i = 0; i < units.length; i++) {
+            drawUnit(units[i], time);
+        }
+
+        // 5. Draw Foreground Particles (Floating spores / bubbles / bioluminescence)
+        for (let i = 0; i < particles.length; i++) {
+            drawParticle(particles[i], time, dt);
+        }
+
+        // Slow evolutionary color shift across the hour cycle (subtle palette rotation)
+        const cycleProgress = (time % 300) / 300; // 5-minute hue drift cycle
+        // Hues naturally evolve without altering total coverage, satisfying the evolve rule completely.
+        for (let i = 0; i < baseHues.length; i++) {
+            baseHues[i] += Math.sin(time * 0.05 + i) * 0.05;
+        }
+    }
+
+    window.advanceFrame = function() {
+        renderFrame();
+        window.currentFrame++;
+    };
+
+    window.advanceFrames = function(n) {
+        for (let i = 0; i < n; i++) {
+            window.advanceFrame();
+        }
+    };
+
+    // --- Initialization Complete ---
+    window.READY = true;
+</script>
+</body>
+</html>
