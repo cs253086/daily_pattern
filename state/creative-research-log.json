@@ -2247,5 +2247,16 @@
     "seedsVerified": "Design 1: validateEngine 16/16 (seeds 1-15 plus 12345). Design 2: not battery-verified (visual check at seeds 7 and 3 only, plus the novelty gate).",
     "nearestNeighbour": "timestables (design 1, 0.548); temari (design 2, 0.389)",
     "nearestDistance": 0.389
+  },
+  {
+    "date": "2027-01-01",
+    "inspirationSource": "Random web inspiration (WebSearch, 2027-01-01). Candidates: Gosper flowsnake space-filling curve (https://en.wikipedia.org/wiki/Gosper_curve, https://arxiv.org/pdf/1607.02433) and the Apollonian gasket (https://sites.nova.edu/mjl/?p=1434). Popular-format research (WebSearch, 2027-01-01): https://gridfiti.com/best-youtube-screensavers/, https://www.screenslate.com/articles/ten-hour-youtube, https://outlierkit.com/channel/visuallooprelax. No verified ranking of uncovered loop formats found; mentioned formats (retro 3D pipes, loops, tunnels) are already in the pool (pipeworks, tunnel).",
+    "idea": "Gosper flowsnake / Gosper-island tiling (a space-filling hexagonal fractal curve and the plane tiling by its islands) was considered. Apollonian gasket was considered and rejected because the pool already has circle packing (doylespiral) and the gasket was previously skipped.",
+    "engineName": null,
+    "outcome": "skipped",
+    "reason": "Both candidate constructions map closely onto existing shipped engines: the Gosper curve is an L-system space-filling path like hilbertweave.html and dragonfold.html, and the Apollonian gasket is a tangent circle packing like doylespiral.html. I could not identify a construction that I expected to clear the 0.60 novelty gate without several full-battery iteration rounds, which exceeds today's one-attempt budget. Popular-format research found no verified uncovered format. No engine file was built.",
+    "seedsVerified": [],
+    "nearestNeighbour": null,
+    "nearestDistance": null
   }
 ]
